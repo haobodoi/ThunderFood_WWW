@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
+import vn.edu.iuh.fit.thunderfood.config.SessionPasswordStamp;
 import vn.edu.iuh.fit.thunderfood.dto.ApiErrorDto;
 import vn.edu.iuh.fit.thunderfood.dto.AuthStatusDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserResponseDto;
@@ -57,6 +58,9 @@ public class SecurityHandler implements AuthenticationSuccessHandler, Authentica
                                         Authentication authentication) throws IOException {
         UserDetailsDto principal = (UserDetailsDto) authentication.getPrincipal();
         userRepository.updateLastLoginAt(principal.getId(), LocalDateTime.now());
+        // Gắn dấu mật khẩu cho phiên mới để thu hồi phiên khi mật khẩu đổi ở nơi khác (F05).
+        userRepository.findById(principal.getId())
+                .ifPresent(account -> SessionPasswordStamp.store(request.getSession(true), account.getPasswordHash()));
         refreshCsrfCookie(request);
         UserResponseDto user = authService.findActiveUser(principal.getId()).orElseThrow();
         write(response, HttpStatus.OK, AuthStatusDto.of(user));

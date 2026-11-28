@@ -3,6 +3,7 @@ package vn.edu.iuh.fit.thunderfood.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
 
 /** Requests are deliberately separate from registration: an account email is immutable. */
 public final class AccountRequests {
@@ -15,6 +16,6 @@ public final class AccountRequests {
 
     public record Password(
             @NotBlank(message = "Vui lòng nhập mật khẩu hiện tại") String currentPassword,
-            @NotBlank(message = "Vui lòng nhập mật khẩu mới") @Size(min = 6, max = 64, message = "Mật khẩu mới phải từ 6 đến 64 ký tự") String newPassword,
+            @NotBlank(message = "Vui lòng nhập mật khẩu mới") @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = "Mật khẩu mới phải từ 6 đến 64 ký tự") String newPassword,
             @NotBlank(message = "Vui lòng nhập lại mật khẩu mới") String confirmPassword) {}
 }
