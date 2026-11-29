@@ -13,8 +13,8 @@ import vn.edu.iuh.fit.thunderfood.exception.FieldValidationException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
+import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
 
@@ -63,14 +63,15 @@ public class AccountService {
         return UserResponseDto.from(user);
     }
 
+    /** Đổi mật khẩu; mọi phiên đăng nhập cũ của tài khoản sau đó phải đăng nhập lại (F05). */
     public void changePassword(long id, Password request) {
         var user = editable(id);
         if (!passwords.matches(request.currentPassword(), user.getPasswordHash()))
             throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("currentPassword", "Mật khẩu hiện tại không đúng"));
         if (!request.newPassword().equals(request.confirmPassword()))
             throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("confirmPassword", "Mật khẩu nhập lại không khớp"));
-        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72)
-            throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("newPassword", "Mật khẩu tối đa 72 byte UTF-8"));
+        if (PasswordRules.exceedsMaxBytes(request.newPassword()))
+            throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("newPassword", PasswordRules.MAX_BYTES_MESSAGE));
         user.setPasswordHash(passwords.encode(request.newPassword()));
     }
 }

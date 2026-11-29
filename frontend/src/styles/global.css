@@ -4051,16 +4051,23 @@ select.field__input {
 }
 
 .account-settings__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); align-items: start; gap: 20px; }
+.account-settings__grid > .tf-profile-panel { min-width: 0; }
 .account-settings__grid h2 { margin-bottom: 6px; }
 .account-settings__avatar { display: flex; align-items: center; gap: 14px; margin: 18px 0; }
-.account-settings__avatar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account-settings__avatar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .account-settings__avatar small { flex-basis: 100%; color: var(--tf-text-muted); }
 .account-settings__form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
 .account-settings__span, .account-settings__readonly, .account-settings__form > .btn { grid-column: 1 / -1; }
-.account-settings__readonly { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; padding: 13px; border-radius: 8px; background: var(--tf-bg-subtle); font-size: 14px; }
+.account-settings__readonly { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; padding: 13px; border-radius: 8px; background: var(--tf-bg-subtle); font-size: 14px; }
+.account-settings__readonly strong, .account-settings .field__input { min-width: 0; overflow-wrap: anywhere; }
+.account-settings h1 { overflow-wrap: anywhere; }
 .account-settings__readonly span { color: var(--tf-text-muted); }
 .account-settings__form > .btn { justify-self: start; }
-@media (max-width: 760px) { .account-settings__grid, .account-settings__form { grid-template-columns: 1fr; } .account-settings__span, .account-settings__readonly, .account-settings__form > .btn { grid-column: auto; } }
+.account-settings__form--single { grid-template-columns: minmax(0, 1fr); }
+.account-settings .field--error .field__input { border-color: var(--danger); }
+@media (max-width: 760px) { .account-settings__grid, .account-settings__form { grid-template-columns: minmax(0, 1fr); } .account-settings__span, .account-settings__readonly, .account-settings__form > .btn { grid-column: auto; } }
+/* Màn hình nhỏ (320–400px): bớt khoảng đệm, nhãn Email/Vai trò xếp trên giá trị để email dài xuống dòng gọn (F08). */
+@media (max-width: 400px) { .account-settings .tf-profile-panel { padding: 16px 14px; } .account-settings__readonly { grid-template-columns: minmax(0, 1fr); gap: 2px; } .account-settings__readonly span:not(:first-child) { margin-top: 8px; } .account-settings__form > .btn { justify-self: stretch; } }
 .home-hero__quick-search { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--tf-text-muted); font-size: 13px; }
 .home-hero__quick-search > span { margin-right: 2px; font-weight: 700; }
 .home-hero__quick-search button { min-height: 32px; padding: 5px 11px; border: 1px solid rgba(255,85,32,.28); border-radius: 999px; background: rgba(255,255,255,.8); color: var(--tf-navy-800); font: inherit; font-weight: 700; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease; }

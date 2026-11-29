@@ -18,10 +18,9 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: sepay-mock
-      SPRING_DATASOURCE_PASSWORD: sepay-local-only
+      DB_PASSWORD: sepay-local-only
       AI_RAG_ENABLED: "false"
       ANTHROPIC_API_KEY: ""
-      DEEPSEEK_API_KEY: ""
       QDRANT_HOST: localhost
       SEPAY_WEBHOOK_SECRET: ""
       SEPAY_BANK_ACCOUNTS: ""

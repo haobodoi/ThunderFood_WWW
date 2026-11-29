@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import vn.edu.iuh.fit.thunderfood.enums.AccountTypeEnum;
+import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
 
 public record RegisterRequestDto(
         @NotBlank(message = "Vui lòng nhập họ tên")
@@ -22,7 +23,7 @@ public record RegisterRequestDto(
         String phone,
 
         @NotBlank(message = "Vui lòng nhập mật khẩu")
-        @Size(min = 6, max = 64, message = "Mật khẩu phải từ 6 đến 64 ký tự")
+        @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = PasswordRules.LENGTH_MESSAGE)
         String password,
 
         @NotBlank(message = "Vui lòng nhập lại mật khẩu")

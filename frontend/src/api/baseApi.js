@@ -20,7 +20,7 @@ api.interceptors.response.use(
     }
 
     if (response?.status === 401 && config && !String(config.url).startsWith('/auth/')) {
-      window.dispatchEvent(new Event('auth:unauthorized'));
+      window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: response.data }));
     }
 
     return Promise.reject(error);
