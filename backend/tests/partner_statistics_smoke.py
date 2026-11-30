@@ -102,8 +102,13 @@ def run():
     second.call('GET','/partner/statistics/restaurants?page=-1',expected=400)
     response=second.opener.open(f'http://127.0.0.1:{API_PORT}/api/partner/statistics/dashboard/export'+query)
     content=response.read().decode('utf-8-sig')
-    csv_revenue=next(row[1] for row in csv.reader(content.splitlines()) if row and row[0]=='revenue')
-    assert 'text/csv' in response.headers['Content-Type'] and Decimal(csv_revenue)==Decimal(str(reports[1]['current']['revenue']))
+    revenue_label='Doanh thu món (VND - không gồm phí giao)'
+    revenue_rows=[row for row in csv.reader(content.splitlines()) if row and row[0]==revenue_label]
+    assert len(revenue_rows)==1, f'Expected one CSV metric {revenue_label!r}, got {revenue_rows!r}'
+    assert len(revenue_rows[0])==3, f'Expected label/current/previous columns, got {revenue_rows[0]!r}'
+    assert 'text/csv' in response.headers['Content-Type']
+    assert Decimal(revenue_rows[0][1])==Decimal(str(reports[1]['current']['revenue']))
+    assert Decimal(revenue_rows[0][2])==Decimal(str(reports[1]['previous']['revenue']))
     assert 'no-store' in response.headers['Cache-Control']
     check(True,'restaurant picker search/pagination and owned CSV download')
     with concurrent.futures.ThreadPoolExecutor(2) as pool:

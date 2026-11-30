@@ -17,7 +17,7 @@ Giữ React 18/Vite, Spring Boot 3.5.6/Java 21, Spring Security session + CSRF, 
 | Nhà hàng | Duyệt/từ chối sẵn có, bổ sung tìm kiếm/phân trang/khóa khi duyệt đồng thời; cấu hình phí giao và bật/tắt nhận đơn | Bật nhận đơn vẫn cần hồ sơ được duyệt và trong giờ mở cửa đã đăng ký |
 | Đánh giá/phản hồi | Tái sử dụng kiểm duyệt, ẩn/khôi phục đánh giá, xử lý báo cáo; bổ sung nhật ký chung và xử lý bảng complaints | Không tạo luồng giả; mục complaints xử lý dữ liệu đã có, chưa bổ sung form gửi khiếu nại mới phía khách |
 | Nhật ký | Người thực hiện, thời gian, đối tượng, hành động; tìm kiếm và phân trang | Bao gồm thao tác đơn, thực đơn, người dùng, quán, duyệt hồ sơ, kiểm duyệt và khiếu nại; không có API xóa nhật ký |
-| Giao diện | Tiếng Việt, thiết kế theo token ThunderFood, responsive CSS, bảng cuộn, trạng thái loading/empty/error/success, modal, bàn phím/focus menu mobile | **Build đã kiểm tra; chưa hoàn tất nghiệm thu bằng trình duyệt/screenshot và ma trận kích thước 320/390/768/1280/1440.** Browser host không sẵn có, quyền điều khiển app hết thời gian chờ |
+| Giao diện | Tiếng Việt, thiết kế theo token ThunderFood, responsive CSS, bảng cuộn, trạng thái loading/empty/error/success, modal, bàn phím/focus menu mobile | Lượt rà soát 29/11 đã mở 28 route theo vai trò ở 320/1280px, không thấy JavaScript exception/API 5xx; còn tràn ngang `/partner/account` ở 320px. Chưa nghiệm thu toàn bộ thao tác UI, keyboard, contrast và các kích thước còn lại |
 | Khuyến mãi, mã giảm giá | Chưa bổ sung | Schema/checkout hiện không có mã giảm giá hoặc chính sách giảm giá. Thêm cần chốt phạm vi nền tảng/quán, nguồn tài trợ, giới hạn dùng, điều kiện đơn và xử lý hủy. Không có menu/nút giả |
 | Banner/CMS trang chủ | Chưa bổ sung | Trang chủ hiện dùng nội dung cố định, chưa có bảng/CMS hoặc luồng xuất bản. Không thêm trang quản trị không nối vào trang khách |
 | Biến thể/topping/tồn kho | Giữ các thuộc tính hiện có | Hiện chỉ có giá và còn/hết; chưa có nghiệp vụ biến thể/topping/tồn kho số lượng |
@@ -36,12 +36,21 @@ Giữ React 18/Vite, Spring Boot 3.5.6/Java 21, Spring Security session + CSRF, 
 - Tuần bắt đầu thứ Hai; bucket đầu/cuối chỉ tổng hợp phần nằm trong bộ lọc. Ngày/tuần/tháng/năm không phát sinh được điền 0.
 - Top món/danh mục dùng số lượng và tiền dòng món trong các đơn đủ điều kiện. Tên món là snapshot lúc đặt, nên một món được đổi tên có thể xuất hiện thành nhiều dòng thống kê theo tên đã bán.
 - Danh mục được snapshot bằng trigger cho đơn mới sau V5. Đơn cũ chưa lưu được gộp “Chưa lưu danh mục”; không đoán hoặc sửa dữ liệu lịch sử. Món không thuộc nhóm cũng nằm trong nhóm này.
-- Món bán chậm liệt kê tối đa 10 món chưa xóa, được duyệt và đã tồn tại trước cuối kỳ, sắp theo số phần bán trong kỳ; gồm món bán 0 phần. Đây không phải dự báo tồn kho.
+- Món bán chậm liệt kê tối đa 10 món đã bán trong kỳ, chưa xóa, được duyệt, thuộc quán đã duyệt và tồn tại trước đầu kỳ; sắp theo số phần bán và doanh thu tăng dần, kèm tỷ trọng số phần trong quán. Món chưa bán được tách ở `unsoldItems` (tối đa 20 dòng) và `unsoldCount`. Đây không phải dự báo tồn kho.
 - Mục “Cần xử lý” là số hiện tại trên toàn hệ thống, không áp dụng bộ lọc ngày.
 
 ## Migration trên database hiện có
 
-Migration: `backend/database/migrations/V5__admin.sql`. Bổ sung vai trò STAFF, cột hiển thị danh mục, snapshot danh mục, index, bảng lịch sử đơn và nhật ký; không xóa dữ liệu hiện có. Có thể chạy lại. Phải chạy V5 **trước khi khởi động mã mới** vì `ddl-auto=none`.
+Backend dùng `ddl-auto=none`, không tự tạo hoặc nâng cấp schema. Cài mới dùng duy nhất [thunderfood_final.sql](backend/database/thunderfood_final.sql) trên database chưa tồn tại. DB đã có dữ liệu chỉ áp dụng các migration **còn thiếu** theo thứ tự **V5 → V6 → V7 → V8** trước khi khởi động mã mới:
+
+| Migration | Nội dung | Lưu ý áp dụng |
+| --- | --- | --- |
+| V5 | STAFF, hiển thị danh mục, snapshot, index, lịch sử đơn và nhật ký | Có cơ chế chạy lại; không tạo lại lịch sử trước migration |
+| V6 | Snapshot tài khoản nhận tiền và đối soát SePay | Tạo bảng khi chưa có |
+| V7 | Hồ sơ đề nghị cập nhật quán và lịch sử duyệt | Không có `IF NOT EXISTS`; chỉ chạy nếu chưa áp dụng |
+| V8 | Mã yêu cầu/hash checkout và khóa duy nhất theo khách | Bổ sung cột/index khi chưa có |
+
+Sao lưu DB trước khi nâng cấp. Đối chiếu schema/lịch sử triển khai để biết migration đã chạy, không chạy lại V7 hoặc import FINAL lên DB hiện có. Các bản schema v4 trở về trước có `DROP DATABASE`, không dùng để nâng cấp.
 
 Từ thư mục gốc, mở MariaDB CLI với tài khoản có quyền ALTER/CREATE/TRIGGER:
 
@@ -49,26 +58,32 @@ Từ thư mục gốc, mở MariaDB CLI với tài khoản có quyền ALTER/CRE
 mariadb --host=127.0.0.1 --port=3306 --user=root -p --default-character-set=utf8mb4 thunderfood
 ```
 
-Trong MariaDB CLI:
+Trong MariaDB CLI, chỉ chạy các dòng tương ứng migration còn thiếu:
 
 ```sql
 SOURCE backend/database/migrations/V5__admin.sql;
+SOURCE backend/database/migrations/V6__sepay.sql;
+SOURCE backend/database/migrations/V7__profile_updates.sql;
+SOURCE backend/database/migrations/V8__checkout_requests.sql;
 ```
 
-Nếu CLI không nằm trong PATH, dùng đường dẫn cài đặt MariaDB. Hãy sao lưu database theo quy trình đang dùng trước khi áp dụng thay đổi schema. **Không import lại file v4 vào database hiện có**: v4 có DROP DATABASE. V5 không tạo lại lịch sử trạng thái trước thời điểm migration.
+Nếu CLI không nằm trong PATH, dùng đường dẫn cài đặt MariaDB. Mở CLI từ thư mục gốc repo để các đường dẫn `SOURCE` đúng; dừng nếu có lỗi trước khi chạy migration tiếp theo.
 
-Với Docker có volume dữ liệu cũ, nạp riêng V5 rồi rebuild:
+Với Docker có volume dữ liệu cũ, sao chép các migration vào container:
 
 ```text
 docker compose cp backend/database/migrations/V5__admin.sql db:/tmp/V5__admin.sql
+docker compose cp backend/database/migrations/V6__sepay.sql db:/tmp/V6__sepay.sql
+docker compose cp backend/database/migrations/V7__profile_updates.sql db:/tmp/V7__profile_updates.sql
+docker compose cp backend/database/migrations/V8__checkout_requests.sql db:/tmp/V8__checkout_requests.sql
 docker compose exec db mariadb -uroot -p --default-character-set=utf8mb4 thunderfood
 ```
 
-Trong CLI container: `SOURCE /tmp/V5__admin.sql;`, thoát CLI và chạy `docker compose up -d --build`. Với volume mới, compose tự chạy v4 rồi V5. Không dùng `docker compose down -v` để cập nhật.
+Trong CLI container, chạy `SOURCE /tmp/<tên-migration>.sql;` cho từng migration còn thiếu theo thứ tự trên, thoát CLI rồi chạy `docker compose up -d --build`. Volume mới nạp **một file FINAL đã gồm V5–V8**; volume cũ không tự chạy thêm migration. Không dùng `docker compose down -v` để cập nhật.
 
 ## Khởi động và tài khoản
 
-Backend đọc `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; các biến Spring chuẩn `SPRING_DATASOURCE_*` vẫn có thể ghi đè. Đã bỏ mật khẩu máy cá nhân khỏi `application.properties`. Không lưu mật khẩu thật vào source.
+Backend đọc `.env` ở thư mục chạy/thư mục cha cùng các biến `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; biến môi trường được ưu tiên hơn file, các biến Spring chuẩn `SPRING_DATASOURCE_*` vẫn có thể ghi đè. **F09a chưa được merge ở nhánh hiện tại:** `application.properties` còn fallback mật khẩu theo máy cá nhân; phải đặt mật khẩu rõ ràng như ví dụ dưới, không dựa vào fallback. File mẫu dùng mật khẩu demo `123456`; không lưu mật khẩu thật/API key trong source. Bảng cấu hình và trạng thái F09a/F10 nằm trong [FINAL_SETUP.md](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ).
 
 Ví dụ PowerShell tại thư mục gốc, với JDK 21/Maven trong PATH:
 
@@ -85,13 +100,13 @@ mvn spring-boot:run
 
 ```powershell
 cd frontend
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev
 ```
 
 Truy cập **http://localhost:5173/login** rồi **http://localhost:5173/admin**. Trang chính: `/admin/orders`, `/admin/catalog`, `/admin/users`, `/admin/restaurants`, `/admin/review-reports`, `/admin/complaints`, `/admin/stores`, `/admin/activity`.
 
-Trên database **mẫu v4**, tài khoản có sẵn `admin@thunderfood.vn` / `123456`. Migration không tạo, không đổi mật khẩu admin trên database hiện có. Chỉ dùng mật khẩu mẫu trong môi trường demo cách ly. Để tạo tài khoản vận hành, đăng nhập ADMIN → Người dùng & quyền → Tạo tài khoản nội bộ, tự chọn mật khẩu 12–72 ký tự (tối đa 72 byte UTF-8), bàn giao qua kênh riêng. Mật khẩu được băm BCrypt; không xuất hiện trong nhật ký.
+Trên database **mẫu FINAL**, tài khoản `admin@thunderfood.vn` và `staff@thunderfood.vn` dùng mật khẩu `123456`; danh sách đầy đủ nằm trong [FINAL_SETUP.md](FINAL_SETUP.md#tài-khoản-demo-của-bản-final). Migration không tạo, không đổi mật khẩu admin trên database hiện có. Chỉ dùng mật khẩu mẫu trong môi trường demo cách ly. Để tạo tài khoản vận hành, đăng nhập ADMIN → Người dùng & quyền → Tạo tài khoản nội bộ, tự chọn mật khẩu 12–72 ký tự (tối đa 72 byte UTF-8), bàn giao qua kênh riêng. Mật khẩu được băm BCrypt; không xuất hiện trong nhật ký.
 
 ## Kiểm thử và bàn giao mã
 
@@ -102,6 +117,8 @@ cd backend
 mvn test
 mvn package
 cd ../frontend
+npm.cmd ci
+node --test tests/*.test.js
 npm.cmd run build
 ```
 
@@ -111,14 +128,29 @@ Kiểm thử tích hợp chỉ dành cho MariaDB riêng trong `.test-runtime/mar
 python backend/tests/customer_features_smoke.py --reset-disposable-db
 python backend/tests/order_payment_smoke.py --reset-disposable-db
 python backend/tests/admin_smoke.py --reset-disposable-db
+python backend/tests/partner_statistics_smoke.py --reset-disposable-db
 ```
 
-Vite hỗ trợ `VITE_API_PROXY=http://127.0.0.1:18081` để mở giao diện với backend kiểm thử. Mặc định vẫn proxy tới 8080.
+Chạy các lệnh Python từ thư mục gốc sau khi đã khởi động MariaDB/backend thử nghiệm. Mặc định dùng `TEST_DB_PASSWORD=local-test-only`, cổng DB `13317`, API `18081`; các biến `TEST_DB_PORT`, `TEST_API_PORT`, `TEST_DB_PASSWORD`, `MARIADB_CLIENT` cho phép đổi cấu hình. CLI MariaDB mặc định của script là đường dẫn Windows; đặt `MARIADB_CLIENT` theo máy của bạn. Script kiểm tra datadir của DB, nhưng không tự xác minh backend đang kết nối DB nào: backend thử nghiệm phải trỏ đúng DB riêng đó. Không chạy các suite đồng thời vì chúng reset cùng schema.
 
-Kết quả đã quan sát:
+CSV xuất UTF-8 có BOM, dùng nhãn tiếng Việt. Dòng `Doanh thu món (VND - không gồm phí giao)` có ba cột nhãn/kỳ này/kỳ trước; smoke test đối chiếu cả hai số tiền với API, giữ kiểm tra loại nội dung CSV và `Cache-Control: no-store`.
+
+Vite hỗ trợ `VITE_API_PROXY=http://127.0.0.1:18081` để mở giao diện với backend kiểm thử. Mặc định vẫn proxy tới 8080. Bộ webhook riêng là `backend/tests/sepay_smoke.py`, cần backend và script dùng cùng khóa SePay thử nghiệm; xem [README](README.md#bật-xác-nhận-qua-sepay). Không dùng khóa hoặc tài khoản ngân hàng thật cho fixture.
+
+### Kết quả chạy lại ngày 30/11/2026
+
+- `mvn test`: **119/119 đạt**, gồm 30 MockMvc test mới trong `AdminControllerTest`, `PartnerStatisticsControllerTest`, `AdminRestaurantControllerTest`, `AdminReviewModerationControllerTest`. Kiểm tra quyền ADMIN/STAFF/đối tác, CSRF, bộ lọc, CSV UTF-8, dữ liệu đầu vào và lỗi cập nhật đồng thời. MockMvc dùng service mock; kết quả SQL nằm ở smoke test tích hợp.
+- `partner_statistics_smoke.py --reset-disposable-db`: **11/11 nhóm đạt** sau sửa F07, gồm số tiền CSV kỳ này/kỳ trước và quyền sở hữu khi gọi đồng thời.
+- Bản clone tạm không có `.env`/build/dependency frontend cũ: build JAR, khởi động bằng `.env` từ file mẫu với DB thử nghiệm riêng, chạy lại 11 nhóm; `npm ci`, frontend production build và **27/27 test frontend đạt**. Điều kiện/giới hạn của phép kiểm tra nằm trong [FINAL_SETUP.md](FINAL_SETUP.md#tái-tạo-sql-và-kiểm-thử).
+- OpenAPI được kiểm tra cấu trúc/schema, không có khóa YAML trùng và đối chiếu đủ 43 thao tác từ `AdminController`, `AdminRestaurantController`, `PartnerStatisticsController` cùng các route admin của `CustomerReviewController`; thao tác ghi có mô tả CSRF. Các API duyệt cập nhật hồ sơ quán đã có đặc tả riêng từ trước.
+- F09a/F10 chưa áp dụng trong nhánh hiện tại; không coi phép chạy clone với DB password đặt rõ ràng/RAG tắt là xác nhận hai việc đó đã sửa.
+
+### Kết quả lịch sử
+
+Các lượt bàn giao trước ghi nhận:
 
 - 13 unit test: 7 AdminRulesTest và 6 VietQrUtilTest đều đạt.
-- Bộ tích hợp giỏ hàng/đánh giá: 25 nhóm kiểm tra đạt.
+- Bộ tích hợp giỏ hàng/đánh giá: lượt rà soát 29/11 có 31 nhóm kiểm tra đạt.
 - Bộ tích hợp đặt hàng/thanh toán: toàn bộ nhóm kiểm tra đạt, gồm tranh chấp đồng thời và SSE.
 - Bộ tích hợp admin mới nhất: **13 nhóm kiểm tra đạt**, gồm xác thực/CSRF/phân quyền, thống kê tiền/CSV, CRUD/snapshot, upload PNG hợp lệ và file bị từ chối, cấu hình/khiếu nại, thu hồi phiên/đăng xuất, tranh chấp đồng thời của đơn và duyệt quán/nhật ký.
 - Frontend production build thành công; backend đã compile/test và đóng gói JAR thành công. Có lần package thất bại vì JAR bị backend thử nghiệm trên Windows giữ; đã dừng đúng tiến trình thử nghiệm và đóng gói lại thành công.
