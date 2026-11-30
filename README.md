@@ -128,7 +128,14 @@ Trạng thái quán: `DRAFT` (đang soạn) → `PENDING` (chờ duyệt) → `A
 
 ## API
 
-Từ thư mục gốc, chạy `docker compose up -d swagger-ui` rồi mở [Swagger UI trên localhost:8081](http://localhost:8081/) để xem 14 thao tác về đơn hàng, thanh toán và đánh giá. Trang đọc trực tiếp [tệp OpenAPI](backend/openapi.yaml) và chạy độc lập với backend và cơ sở dữ liệu.
+Swagger UI hiển thị 14 thao tác về đơn hàng, thanh toán và đánh giá. Hai stack có thể mở Swagger UI cùng lúc và đọc chung [đặc tả OpenAPI](backend/openapi.yaml).
+
+| Stack | Lệnh chạy riêng Swagger UI từ thư mục gốc | Địa chỉ |
+|---|---|---|
+| Thường | `docker compose up -d swagger-ui` | [localhost:8081](http://localhost:8081/) |
+| SePay mock | `docker compose -p thunderfood-sepay-mock -f docker-compose.yml -f docker-compose.sepay-mock.yml up -d swagger-ui` | [localhost:15081](http://localhost:15081/) |
+
+Để khởi động cả ứng dụng và Swagger UI, thêm `--profile docs` trước `up -d --build` trong lệnh chạy stack tương ứng.
 
 Phần quản trị/thống kê mới: xem [ADMIN_HANDOVER.md](ADMIN_HANDOVER.md) để chạy migration V5 **trên DB hiện có**, cấu hình DB qua biến môi trường, phân quyền ADMIN/STAFF, quy tắc doanh thu và kết quả/giới hạn kiểm thử. Không import lại schema v4 để cập nhật.
 
