@@ -67,7 +67,8 @@ public class PartnerMenuService {
                         cat.getRestaurantId(),
                         cat.getCategoryName(),
                         cat.getDisplayOrder(),
-                        counts.getOrDefault(cat.getId(), 0L)
+                        counts.getOrDefault(cat.getId(), 0L),
+                        cat.isVisible()
                 ))
                 .toList();
     }
@@ -75,13 +76,19 @@ public class PartnerMenuService {
     public MenuCategoryResponseDto createCategory(Long ownerId, Long restaurantId, MenuCategoryRequestDto request) {
         checkOwnership(ownerId, restaurantId);
         String name = request.categoryName() != null ? request.categoryName().trim() : "";
+        if (name.isEmpty()) {
+            throw new BusinessException("Vui lòng nhập tên danh mục");
+        }
         if (categoryRepository.existsByRestaurantIdAndCategoryNameIgnoreCase(restaurantId, name)) {
             throw new BusinessException("Tên danh mục \"" + name + "\" đã tồn tại");
         }
         Integer order = request.displayOrder() != null ? request.displayOrder() : 0;
+        if (order < 0) {
+            throw new BusinessException("Thứ tự hiển thị không được nhỏ hơn 0");
+        }
         MenuCategoryEntity entity = new MenuCategoryEntity(restaurantId, name, order);
         entity = categoryRepository.save(entity);
-        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), 0L);
+        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), 0L, entity.isVisible());
     }
 
     public MenuCategoryResponseDto updateCategory(Long ownerId, Long restaurantId, Long categoryId, MenuCategoryRequestDto request) {
@@ -90,18 +97,24 @@ public class PartnerMenuService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục"));
 
         String name = request.categoryName() != null ? request.categoryName().trim() : "";
+        if (name.isEmpty()) {
+            throw new BusinessException("Vui lòng nhập tên danh mục");
+        }
         if (categoryRepository.existsByRestaurantIdAndCategoryNameIgnoreCaseAndIdNot(restaurantId, name, categoryId)) {
             throw new BusinessException("Tên danh mục \"" + name + "\" đã tồn tại");
         }
 
         entity.setCategoryName(name);
         if (request.displayOrder() != null) {
+            if (request.displayOrder() < 0) {
+                throw new BusinessException("Thứ tự hiển thị không được nhỏ hơn 0");
+            }
             entity.setDisplayOrder(request.displayOrder());
         }
         categoryRepository.save(entity);
 
         long count = menuItemRepository.countByCategoryIdAndDeletedFalse(categoryId);
-        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), count);
+        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), count, entity.isVisible());
     }
 
     public void deleteCategory(Long ownerId, Long restaurantId, Long categoryId) {
@@ -138,18 +151,20 @@ public class PartnerMenuService {
     public MenuItemResponseDto createItem(Long ownerId, Long restaurantId, MenuItemRequestDto request) {
         checkOwnership(ownerId, restaurantId);
 
+        MenuCategoryEntity category = null;
         if (request.categoryId() != null) {
-            categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
+            category = categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
                     .orElseThrow(() -> new BusinessException("Danh mục được chọn không hợp lệ hoặc không thuộc quán"));
         }
 
         MenuItemEntity item = new MenuItemEntity();
         item.setRestaurantId(restaurantId);
         item.setCategoryId(request.categoryId());
+        item.setCategory(category);
         item.setItemName(request.itemName().trim());
-        item.setDescription(request.description() != null ? request.description().trim() : null);
+        item.setDescription(request.description() != null && !request.description().trim().isEmpty() ? request.description().trim() : null);
         item.setPrice(request.price());
-        item.setImageUrl(request.imageUrl());
+        item.setImageUrl(normalizeImageUrl(request.imageUrl()));
         item.setAvailable(request.available() != null ? request.available() : Boolean.TRUE);
         item.setApprovalStatus(ApprovalStatusEnum.APPROVED); // Mặc định duyệt để quán có thể kinh doanh ngay
         item.setDeleted(Boolean.FALSE);
@@ -163,17 +178,19 @@ public class PartnerMenuService {
         MenuItemEntity item = menuItemRepository.findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
 
+        MenuCategoryEntity category = null;
         if (request.categoryId() != null) {
-            categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
+            category = categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
                     .orElseThrow(() -> new BusinessException("Danh mục được chọn không hợp lệ hoặc không thuộc quán"));
         }
 
         item.setCategoryId(request.categoryId());
+        item.setCategory(category);
         item.setItemName(request.itemName().trim());
-        item.setDescription(request.description() != null ? request.description().trim() : null);
+        item.setDescription(request.description() != null && !request.description().trim().isEmpty() ? request.description().trim() : null);
         item.setPrice(request.price());
         if (request.imageUrl() != null) {
-            item.setImageUrl(request.imageUrl());
+            item.setImageUrl(normalizeImageUrl(request.imageUrl()));
         }
         if (request.available() != null) {
             item.setAvailable(request.available());
@@ -204,14 +221,24 @@ public class PartnerMenuService {
         menuItemRepository.save(item);
     }
 
+    private static String normalizeImageUrl(String imageUrl) {
+        if (imageUrl == null) {
+            return null;
+        }
+        String trimmed = imageUrl.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     public MenuItemResponseDto toItemDto(MenuItemEntity item) {
         String catName = null;
-        if (item.getCategory() != null) {
-            catName = item.getCategory().getCategoryName();
-        } else if (item.getCategoryId() != null) {
-            catName = categoryRepository.findById(item.getCategoryId())
-                    .map(MenuCategoryEntity::getCategoryName)
-                    .orElse(null);
+        if (item.getCategoryId() != null) {
+            if (item.getCategory() != null && item.getCategoryId().equals(item.getCategory().getId())) {
+                catName = item.getCategory().getCategoryName();
+            } else {
+                catName = categoryRepository.findById(item.getCategoryId())
+                        .map(MenuCategoryEntity::getCategoryName)
+                        .orElse(null);
+            }
         }
 
         return new MenuItemResponseDto(

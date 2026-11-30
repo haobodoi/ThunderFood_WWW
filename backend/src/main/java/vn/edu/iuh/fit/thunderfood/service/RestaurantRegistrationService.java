@@ -40,9 +40,6 @@ import java.util.stream.Stream;
 public class RestaurantRegistrationService {
 
     public static final int LAST_STEP = 4;
-    private static final int MAX_SLOTS_PER_DAY = 3;
-    private static final String TAX_CODE_REGEX = "^\\d{10}(-\\d{3})?$";
-    private static final String[] DAY_NAMES = {"", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"};
 
     private final RestaurantRepository restaurantRepository;
     private final TagRepository tagRepository;
@@ -100,7 +97,7 @@ public class RestaurantRegistrationService {
             }
             if (taxCode == null) {
                 errors.put("taxCode", "Vui lòng nhập mã số thuế");
-            } else if (!taxCode.matches(TAX_CODE_REGEX)) {
+            } else if (!taxCode.matches(RestaurantProfileRules.TAX_CODE_REGEX)) {
                 errors.put("taxCode", "Mã số thuế gồm 10 số (hoặc 10 số kèm -3 số chi nhánh)");
             }
             if (!fileStorageService.isStoredFile(licenseImage, ownerId, true)) {
@@ -137,14 +134,13 @@ public class RestaurantRegistrationService {
         requireStep(restaurant, 2);
 
         String holder = InputNormalizerUtil.foldName(dto.bankAccountHolder());
-        boolean matchesRepresentative = holder.equals(InputNormalizerUtil.foldName(restaurant.getRepFullName()));
-        boolean matchesBusiness = restaurant.getBusinessType() != BusinessTypeEnum.INDIVIDUAL
-                && holder.equals(InputNormalizerUtil.foldName(restaurant.getBusinessName()));
-        if (!matchesRepresentative && !matchesBusiness) {
-            String message = restaurant.getBusinessType() == BusinessTypeEnum.INDIVIDUAL
-                    ? "Tên chủ tài khoản phải trùng với tên người đại diện"
-                    : "Tên chủ tài khoản phải trùng với tên người đại diện hoặc tên hộ kinh doanh/doanh nghiệp";
-            throwIfAny(Map.of("bankAccountHolder", message));
+        String holderError = RestaurantProfileRules.validateBankAccountHolder(
+                restaurant.getBusinessType(),
+                restaurant.getRepFullName(),
+                restaurant.getBusinessName(),
+                dto.bankAccountHolder());
+        if (holderError != null) {
+            throwIfAny(Map.of("bankAccountHolder", holderError));
         }
 
         restaurant.setBankName(InputNormalizerUtil.text(dto.bankName()));
@@ -160,7 +156,7 @@ public class RestaurantRegistrationService {
         requireStep(restaurant, 3);
 
         Map<String, String> errors = new LinkedHashMap<>();
-        String hoursError = validateOpeningHours(dto.openingHours());
+        String hoursError = RestaurantProfileRules.validateOpeningHours(dto.openingHours());
         if (hoursError != null) {
             errors.put("openingHours", hoursError);
         }
@@ -208,6 +204,21 @@ public class RestaurantRegistrationService {
         if (missing != null) {
             throw new BusinessException("Hồ sơ còn thiếu thông tin ở bước \"" + missing + "\"");
         }
+        String bankHolderError = RestaurantProfileRules.validateBankAccountHolder(
+                restaurant.getBusinessType(),
+                restaurant.getRepFullName(),
+                restaurant.getBusinessName(),
+                restaurant.getBankAccountHolder());
+        if (bankHolderError != null) {
+            throw new BusinessException(bankHolderError);
+        }
+        List<OpeningHourDto> hours = restaurant.getOpeningHours().stream()
+                .map(h -> new OpeningHourDto(h.getDayOfWeek(), h.getOpenTime(), h.getCloseTime()))
+                .toList();
+        String hoursError = RestaurantProfileRules.validateOpeningHours(hours);
+        if (hoursError != null) {
+            throw new BusinessException(hoursError);
+        }
         restaurant.setStatus(RestaurantStatusEnum.PENDING);
         restaurant.setSubmittedAt(LocalDateTime.now());
         restaurant.setStatusReason(null);
@@ -246,29 +257,6 @@ public class RestaurantRegistrationService {
         restaurant.setWard(ward);
         restaurant.setStreetAddress(street);
         restaurant.setAddress(street + ", " + ward + ", " + province);
-    }
-
-    private String validateOpeningHours(List<OpeningHourDto> hours) {
-        Map<Integer, List<OpeningHourDto>> byDay = new TreeMap<>();
-        for (OpeningHourDto hour : hours) {
-            if (!hour.closeTime().isAfter(hour.openTime())) {
-                return DAY_NAMES[hour.dayOfWeek()] + ": giờ đóng cửa phải sau giờ mở cửa";
-            }
-            byDay.computeIfAbsent(hour.dayOfWeek(), d -> new ArrayList<>()).add(hour);
-        }
-        for (Map.Entry<Integer, List<OpeningHourDto>> entry : byDay.entrySet()) {
-            List<OpeningHourDto> slots = entry.getValue();
-            if (slots.size() > MAX_SLOTS_PER_DAY) {
-                return DAY_NAMES[entry.getKey()] + ": tối đa " + MAX_SLOTS_PER_DAY + " khung giờ";
-            }
-            slots.sort(Comparator.comparing(OpeningHourDto::openTime));
-            for (int i = 1; i < slots.size(); i++) {
-                if (slots.get(i).openTime().isBefore(slots.get(i - 1).closeTime())) {
-                    return DAY_NAMES[entry.getKey()] + ": các khung giờ bị chồng lên nhau";
-                }
-            }
-        }
-        return null;
     }
 
     private static boolean allOfType(Set<Integer> ids, Map<Integer, TagEntity> tags, TagTypeEnum type) {

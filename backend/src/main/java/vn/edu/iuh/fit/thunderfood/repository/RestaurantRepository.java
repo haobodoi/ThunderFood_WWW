@@ -27,7 +27,7 @@ public interface RestaurantRepository extends JpaRepository<RestaurantEntity, Lo
             "WHERE r.status = :status " +
             "AND (:province IS NULL OR :province = '' OR r.province = :province) " +
             "AND (:keyword IS NULL OR :keyword = '' OR LOWER(r.restaurantName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(r.specialty) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "OR EXISTS (SELECT 1 FROM MenuItemEntity m WHERE m.restaurantId = r.id AND m.deleted = false AND m.available = true AND m.approvalStatus = vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum.APPROVED AND LOWER(m.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')))) " +
+            "OR EXISTS (SELECT 1 FROM MenuItemEntity m LEFT JOIN m.category c WHERE m.restaurantId = r.id AND m.deleted = false AND m.available = true AND m.approvalStatus = vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum.APPROVED AND (m.categoryId IS NULL OR c.visible = true) AND LOWER(m.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')))) " +
             "ORDER BY r.open DESC, r.id DESC")
     List<RestaurantEntity> searchApprovedRestaurants(@org.springframework.data.repository.query.Param("status") RestaurantStatusEnum status,
                                                     @org.springframework.data.repository.query.Param("keyword") String keyword,

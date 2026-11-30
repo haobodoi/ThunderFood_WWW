@@ -17,6 +17,16 @@ import CustomerReviews from '../../components/CustomerReviews.jsx';
 
 const categoryKey = (category) => String(category.categoryId ?? 'OTHER');
 
+function todayHoursLabel(openingHours) {
+  if (!Array.isArray(openingHours) || openingHours.length === 0) return '';
+  const jsDay = new Date().getDay();
+  const today = jsDay === 0 ? 7 : jsDay;
+  const slots = openingHours
+    .filter((h) => Number(h.dayOfWeek) === today && h.openTime && h.closeTime)
+    .map((h) => `${String(h.openTime).slice(0, 5)} – ${String(h.closeTime).slice(0, 5)}`);
+  return slots.length ? `Hôm nay: ${slots.join(', ')}` : 'Hôm nay: Đóng cửa';
+}
+
 export default function RestaurantDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -175,6 +185,9 @@ export default function RestaurantDetailPage() {
                 <div className="tf-store-hero__contact">
                   {restaurant.address && <span><Icon name="mapPin" size={14} />{restaurant.address}</span>}
                   {restaurant.phone && <a href={'tel:' + restaurant.phone}><Icon name="phone" size={14} />{restaurant.phone}</a>}
+                  {todayHoursLabel(restaurant.openingHours) && (
+                    <span><Icon name="clock" size={14} />{todayHoursLabel(restaurant.openingHours)}</span>
+                  )}
                 </div>
                 {(restaurant.specialty || validTags.length > 0) && (
                   <div className="tf-store-hero__taxonomy">
