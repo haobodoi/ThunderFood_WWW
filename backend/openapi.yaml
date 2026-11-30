@@ -1783,6 +1783,528 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/admin/dashboard:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminStatisticsDashboard
+      summary: Xem dashboard thống kê
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong miền
+        hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsDashboard'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          - year
+          default: day
+  /api/admin/dashboard/insights:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminStatisticsInsights
+      summary: Xem phân tích kinh doanh
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong miền
+        hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsInsights'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+  /api/admin/dashboard/export:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminStatisticsCsv
+      summary: Xuất thống kê CSV tiếng Việt
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong miền
+        hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác. File thunderfood-report.csv, UTF-8
+        có BOM. Dòng Doanh thu món (VND - không gồm phí giao) có cột nhãn/kỳ này/kỳ trước.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            text/csv:
+              schema:
+                type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; tên file CSV được mô tả ở endpoint.
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          - year
+          default: day
+  /api/partner/statistics/dashboard:
+    get:
+      tags:
+      - RESTAURANT_PARTNER
+      operationId: partnerStatisticsDashboard
+      summary: Xem dashboard thống kê
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong
+        miền hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsDashboard'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          - year
+          default: day
+      - name: restaurantId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+        description: Bỏ trống để tổng hợp mọi quán của đối tác; quán không thuộc phiên trả 404.
+  /api/partner/statistics/dashboard/insights:
+    get:
+      tags:
+      - RESTAURANT_PARTNER
+      operationId: partnerStatisticsInsights
+      summary: Xem phân tích kinh doanh
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong
+        miền hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsInsights'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+      - name: restaurantId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+        description: Bỏ trống để tổng hợp mọi quán của đối tác; quán không thuộc phiên trả 404.
+  /api/partner/statistics/dashboard/export:
+    get:
+      tags:
+      - RESTAURANT_PARTNER
+      operationId: partnerStatisticsCsv
+      summary: Xuất thống kê CSV tiếng Việt
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Năm 1800–2200, tối đa 1096 ngày; kỳ so sánh cũng phải trong
+        miền hỗ trợ. Không nhận owner từ client; phạm vi lấy từ phiên đối với đối tác. File thunderfood-partner-report.csv,
+        UTF-8 có BOM. Dòng Doanh thu món (VND - không gồm phí giao) có cột nhãn/kỳ này/kỳ trước.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            text/csv:
+              schema:
+                type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; tên file CSV được mô tả ở endpoint.
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày bắt đầu, bao gồm; mặc định 29 ngày trước ngày kết thúc.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Ngày kết thúc, bao gồm; mặc định hôm nay theo Asia/Ho_Chi_Minh.
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          - year
+          default: day
+      - name: restaurantId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+        description: Bỏ trống để tổng hợp mọi quán của đối tác; quán không thuộc phiên trả 404.
+  /api/partner/statistics/restaurants:
+    get:
+      tags:
+      - RESTAURANT_PARTNER
+      operationId: partnerStatisticsRestaurants
+      summary: Tìm quán thuộc đối tác
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. items gồm id, name, status; chỉ quán thuộc tài khoản đang đăng
+        nhập.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/attention:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminAttention
+      summary: Đếm việc cần xử lý
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Các khóa pending, awaitingTransfer, refunds, restaurants, reports,
+        complaints; tính toàn hệ thống tại thời điểm hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     sessionCookie:
@@ -3026,3 +3548,208 @@ components:
           $ref: '#/components/schemas/ProfileUpdatePayload'
         current:
           $ref: '#/components/schemas/RestaurantRegistration'
+    AdminPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        page:
+          type: integer
+        total:
+          type: integer
+          format: int64
+      description: Chỉ số trang bắt đầu từ 0; quản trị/thống kê tối đa 20 dòng/trang, báo cáo đánh giá 10 dòng/trang.
+        Trường của từng dòng tùy endpoint.
+      required:
+      - items
+      - page
+      - total
+    StatisticsMetrics:
+      type: object
+      properties:
+        revenue:
+          type: number
+        deliveryFees:
+          type: number
+        receipts:
+          type: number
+        average:
+          type: number
+        cancellationRate:
+          type: number
+        orders:
+          type: integer
+          format: int64
+        completed:
+          type: integer
+          format: int64
+        cancelled:
+          type: integer
+          format: int64
+        customers:
+          type: integer
+          format: int64
+        totalCustomers:
+          type: integer
+          format: int64
+      description: VND. Doanh thu món chỉ gồm COMPLETED + PAID; AOV dùng tổng thu gồm phí giao. customers của admin
+        là tài khoản mới, của đối tác là khách có đơn trong kỳ.
+    StatisticsDashboard:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        previousFrom:
+          type: string
+          format: date
+        previousTo:
+          type: string
+          format: date
+        timezone:
+          type: string
+          enum:
+          - Asia/Ho_Chi_Minh
+        currency:
+          type: string
+          enum:
+          - VND
+        group:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          - year
+        scope:
+          type: string
+          enum:
+          - admin
+          - partner
+        restaurantId:
+          type: integer
+          format: int64
+          nullable: true
+        current:
+          $ref: '#/components/schemas/StatisticsMetrics'
+        previous:
+          $ref: '#/components/schemas/StatisticsMetrics'
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              period:
+                type: string
+                format: date
+              orders:
+                type: integer
+                format: int64
+              revenue:
+                type: number
+        statuses:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        paymentMethods:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        payments:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        topItems:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        topCategories:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        slowItems:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        unsoldItems:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        latest:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        byRestaurant:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        unsoldCount:
+          type: integer
+          format: int64
+        attention:
+          type: object
+          additionalProperties: true
+      description: Lọc theo ngày tạo đơn, trạng thái hiện tại. Kỳ trước cùng số ngày. byRestaurant chỉ có ở phạm vi
+        đối tác; attention là số cần xử lý hiện tại, không lọc theo kỳ.
+      required:
+      - from
+      - to
+      - current
+      - previous
+      - series
+      - scope
+    StatisticsInsights:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        restaurants:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        heatmap:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        topCustomers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        cancelReasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        customers:
+          type: object
+          additionalProperties: true
+        money:
+          type: object
+          additionalProperties: true
+        times:
+          type: object
+          additionalProperties: true
+      description: Phân tích quán, khung giờ, khách, dòng tiền, hủy và thời gian xử lý; áp dụng cùng phạm vi chủ quán
+        và khoảng ngày.
