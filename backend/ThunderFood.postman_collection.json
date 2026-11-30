@@ -1,0 +1,1511 @@
+{
+  "info": {
+    "name": "ThunderFood",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, một đơn COD và một đánh giá cho đơn đó. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5173",
+      "type": "string"
+    },
+    {
+      "key": "restaurantId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "partnerEmail",
+      "value": "partner@example.com",
+      "type": "string"
+    },
+    {
+      "key": "partnerPassword",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@thunderfood.vn",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "123456",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Khởi tạo khách thử mới, đăng nhập bằng form và lấy token cho phiên khách.",
+      "item": [
+        {
+          "name": "Lấy CSRF trước khi đăng ký",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo khách hàng thử cho lần chạy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"CUSTOMER\",\n  \"fullName\": \"Khách Postman\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"confirmPassword\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"customerEmail\", \"postman-\" + id + \"@example.org\");",
+                  "pm.collectionVariables.set(\"customerPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"customerPhone\", \"0\" + String(Math.floor(Math.random() * 1e9)).padStart(9, \"0\"));",
+                  "[\"itemId\", \"cartId\", \"cartVersion\", \"lineId\", \"orderId\", \"reviewId\", \"reviewVersion\", \"expectedLines\", \"expectedTotal\"].forEach(key => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Tạo tài khoản khách\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập khách hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF của phiên khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem tài khoản hiện tại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên thuộc về khách vừa đăng ký\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "description": "Tra cứu nhà hàng và chọn món còn bán từ thực đơn của quán thử.",
+      "item": [
+        {
+          "name": "Danh sách nhà hàng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhà hàng công khai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thực đơn và món dùng để đặt hàng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Chọn món còn bán\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.menu).to.be.an(\"array\");",
+                  "    const item = data.menu.flatMap(category => category.items).find(item => item.available);",
+                  "    pm.expect(item, \"Quán cần có ít nhất một món còn bán\").to.exist;",
+                  "    pm.collectionVariables.set(\"itemId\", item.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đánh giá công khai của quán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/reviews?page=0&sort=newest"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trang đánh giá và thống kê số sao\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.summary.reviewCount).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "description": "Kiểm tra giỏ của khách vừa đăng ký, lấy cartItemId và version từ phản hồi của từng lần ghi.",
+      "item": [
+        {
+          "name": "Giỏ ban đầu của khách mới",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Khách mới có danh sách giỏ trống\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 · Số lượng bằng 0",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 0,\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Phản hồi lỗi VALIDATION_ERROR\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"VALIDATION_ERROR\");",
+                  "    pm.expect(data.errors.quantity).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 · Giỏ không tồn tại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Phản hồi lỗi NOT_FOUND\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm món vào giỏ mới",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"note\": \"Ít cay\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dòng món và phiên bản giỏ\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "    pm.expect(data.items[0].quantity).to.equal(1);",
+                  "    pm.expect(data.cartId).to.be.a(\"number\");",
+                  "    pm.expect(data.version).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"cartId\", data.cartId);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"lineId\", data.items[0].cartItemId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem lại giỏ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận đúng giỏ vừa tạo\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.cartId).to.equal(Number(pm.variables.get(\"cartId\")));",
+                  "    pm.expect(data.version).to.equal(Number(pm.variables.get(\"cartVersion\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cập nhật số lượng và ghi chú",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}/items/{{lineId}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2,\n  \"note\": \"Không cay\",\n  \"version\": {{cartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tổng tiền đổi theo số lượng\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items[0].note).to.equal(\"Không cay\");",
+                  "    pm.expect(data.quantity).to.equal(2);",
+                  "    pm.expect(data.subtotal).to.equal(2 * data.items[0].unitPrice);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa dòng món",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}/items/{{lineId}}?version={{cartVersion}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giỏ rỗng sau khi xóa dòng cuối\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.deep.equal([]);",
+                  "    pm.expect(data.subtotal).to.equal(0);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm lại món cho bước đặt hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"note\": \"Ít cay\",\n  \"version\": {{cartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dòng món và phiên bản giỏ\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "    pm.expect(data.items[0].quantity).to.equal(1);",
+                  "    pm.expect(data.cartId).to.be.a(\"number\");",
+                  "    pm.expect(data.version).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"cartId\", data.cartId);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"lineId\", data.items[0].cartItemId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Order",
+      "description": "Xem trước rồi tạo đơn COD từ giỏ vừa kiểm tra. Giá, phiên bản và giá trị từng dòng lấy từ máy chủ.",
+      "item": [
+        {
+          "name": "Xem trước thanh toán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/checkout?cartId={{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lấy dòng món và tổng thanh toán hiện tại\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].available).to.equal(true);",
+                  "    pm.expect(data.totalAmount).to.equal(data.subtotal + data.deliveryFee);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"expectedTotal\", data.totalAmount);",
+                  "    pm.collectionVariables.set(\"expectedLines\", JSON.stringify(data.items.map(({id, lineTotal}) => ({id, lineTotal}))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đặt đơn thanh toán khi nhận hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cartId}},\n  \"version\": {{cartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"paymentMethod\": \"COD\",\n  \"expectedTotal\": {{expectedTotal}},\n  \"expectedLines\": {{expectedLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Đơn COD tạo thành công\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.be.a(\"number\");",
+                  "    pm.expect(data.orderStatus).to.equal(\"PENDING\");",
+                  "    pm.expect(data.totalAmount).to.equal(Number(pm.variables.get(\"expectedTotal\")));",
+                  "    pm.collectionVariables.set(\"orderId\", data.orderId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử đơn của khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders?group=ALL&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lịch sử có đơn vừa tạo\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items.map(order => order.orderId)).to.include(Number(pm.variables.get(\"orderId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết đơn vừa đặt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đúng mã đơn và hình thức thanh toán\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.equal(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(data.paymentMethod).to.equal(\"COD\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Partner",
+      "description": "Kiểm tra phân quyền, đăng nhập chủ quán và hoàn tất đơn thử để khách có thể đánh giá.",
+      "item": [
+        {
+          "name": "403 · Khách xem đơn của đối tác",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/partner/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Phản hồi lỗi FORBIDDEN\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập chủ quán",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{partnerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{partnerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"RESTAURANT_PARTNER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"partnerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF của phiên đối tác",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem đơn đang chờ xử lý",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/partner/orders?status=PENDING&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Danh sách đơn của đối tác\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xác nhận đơn",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/partner/orders/{{orderId}}/status",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bắt đầu chuẩn bị món",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/partner/orders/{{orderId}}/status",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PREPARING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giao đơn",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/partner/orders/{{orderId}}/status",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hoàn tất giao đơn COD",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/partner/orders/{{orderId}}/status",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách đánh giá của quán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/partner/reviews?replyStatus=UNREPLIED&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Danh sách đánh giá chờ phản hồi\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Review",
+      "description": "Đăng nhập lại khách đã đặt món. Kiểm tra điều kiện đánh giá rồi tạo, sửa và xóa đánh giá của chính đơn thử.",
+      "item": [
+        {
+          "name": "Trở lại tài khoản khách đặt đơn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy lại CSRF của khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đơn đủ điều kiện đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/reviews/eligibility?restaurantId={{restaurantId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đơn vừa giao xuất hiện trong danh sách\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orders.map(order => order.orderId)).to.include(Number(pm.variables.get(\"orderId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái trước khi viết",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Khách được đánh giá đơn này\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.canCreate).to.equal(true);",
+                  "    pm.expect(data.review).to.equal(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đơn chưa có bài đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi đánh giá cho đơn đã giao",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/reviews",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"rating\": 5,\n  \"content\": \"Món ngon và giao hàng đúng giờ.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lưu mã đánh giá mới\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"reviewId\", data.reviewId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 · Đánh giá trùng đơn hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/reviews",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"rating\": 5,\n  \"content\": \"Món ngon và giao hàng đúng giờ.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Phản hồi lỗi BUSINESS_RULE\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"BUSINESS_RULE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc lại đánh giá và phiên bản",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đọc số sao và phiên bản đánh giá\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.equal(Number(pm.variables.get(\"reviewId\")));",
+                  "    pm.expect(data.rating).to.equal(5);",
+                  "    pm.expect(data.editable).to.equal(true);",
+                  "    pm.collectionVariables.set(\"reviewVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chỉnh sửa đánh giá",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/customer/reviews/{{reviewId}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"content\": \"Món ngon, mong quán thêm rau.\",\n  \"version\": {{reviewVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra nội dung sau khi sửa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đọc số sao và phiên bản đánh giá\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.equal(Number(pm.variables.get(\"reviewId\")));",
+                  "    pm.expect(data.rating).to.equal(4);",
+                  "    pm.expect(data.editable).to.equal(true);",
+                  "    pm.collectionVariables.set(\"reviewVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa đánh giá của khách",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/customer/reviews/{{reviewId}}?version={{reviewVersion}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái sau khi xóa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đánh giá đã xóa mềm và đơn không thể đánh giá lần hai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.canCreate).to.equal(false);",
+                  "    pm.expect(data.review.deletedAt).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Đăng nhập quản trị viên, xem người dùng và hàng đợi báo cáo. Đăng xuất để kiểm tra truy cập khi hết phiên.",
+      "item": [
+        {
+          "name": "Đăng nhập quản trị viên",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{adminEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"ADMIN\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"adminEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF của phiên quản trị",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm khách thử vừa tạo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users?q={{customerEmail}}&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Quản trị viên tìm thấy khách thử\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items.map(user => user.email)).to.include(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách báo cáo đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/review-reports?page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Hàng đợi báo cáo có phân trang\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.total).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng xuất",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 · Xem giỏ sau khi đăng xuất",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Phản hồi lỗi UNAUTHENTICATED\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"UNAUTHENTICATED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
