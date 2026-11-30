@@ -289,6 +289,291 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Cart",
+      "description": "Kiểm tra giỏ của khách vừa đăng ký, lấy cartItemId và version từ phản hồi của từng lần ghi.",
+      "item": [
+        {
+          "name": "Giỏ ban đầu của khách mới",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Khách mới có danh sách giỏ trống\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 · Số lượng bằng 0",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 0,\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Phản hồi lỗi VALIDATION_ERROR\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"VALIDATION_ERROR\");",
+                  "    pm.expect(data.errors.quantity).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 · Giỏ không tồn tại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Phản hồi lỗi NOT_FOUND\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm món vào giỏ mới",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"note\": \"Ít cay\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dòng món và phiên bản giỏ\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "    pm.expect(data.items[0].quantity).to.equal(1);",
+                  "    pm.expect(data.cartId).to.be.a(\"number\");",
+                  "    pm.expect(data.version).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"cartId\", data.cartId);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"lineId\", data.items[0].cartItemId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem lại giỏ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận đúng giỏ vừa tạo\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.cartId).to.equal(Number(pm.variables.get(\"cartId\")));",
+                  "    pm.expect(data.version).to.equal(Number(pm.variables.get(\"cartVersion\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cập nhật số lượng và ghi chú",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}/items/{{lineId}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2,\n  \"note\": \"Không cay\",\n  \"version\": {{cartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tổng tiền đổi theo số lượng\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items[0].note).to.equal(\"Không cay\");",
+                  "    pm.expect(data.quantity).to.equal(2);",
+                  "    pm.expect(data.subtotal).to.equal(2 * data.items[0].unitPrice);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa dòng món",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}/items/{{lineId}}?version={{cartVersion}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giỏ rỗng sau khi xóa dòng cuối\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.deep.equal([]);",
+                  "    pm.expect(data.subtotal).to.equal(0);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm lại món cho bước đặt hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"note\": \"Ít cay\",\n  \"version\": {{cartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dòng món và phiên bản giỏ\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "    pm.expect(data.items[0].quantity).to.equal(1);",
+                  "    pm.expect(data.cartId).to.be.a(\"number\");",
+                  "    pm.expect(data.version).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"cartId\", data.cartId);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"lineId\", data.items[0].cartItemId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
