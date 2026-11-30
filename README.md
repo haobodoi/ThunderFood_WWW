@@ -270,4 +270,20 @@ Script kiểm tra datadir và cổng trước khi reset schema thử nghiệm. B
 
 Docker đóng gói backend với `-DskipTests`. Từ thư mục `backend/`, chạy `mvn test` với JDK 21 để kiểm tra cả bộ test backend. Để chỉ chạy controller test cho đặt hàng và thanh toán, dùng `mvn "-Dtest=*OrderControllerTest,Sepay*ControllerTest" test`. Các test dùng MockMvc, cấu hình Spring Security của ứng dụng và khóa SePay thử nghiệm. Tầng nghiệp vụ được mock nên có thể chạy độc lập với MariaDB và SePay.
 
+Để chạy riêng controller test cho giỏ hàng và đánh giá, dùng `mvn "-Dtest=CartControllerTest,CustomerReviewControllerTest" test` trong thư mục `backend/`.
+
 Để kiểm tra webhook SePay trên DB riêng, khởi động backend với khóa thử nghiệm trong `SEPAY_WEBHOOK_SECRET` và `SEPAY_BANK_ACCOUNTS=970422:0123456789`. Chạy `python backend/tests/sepay_smoke.py --reset-disposable-db` với cùng khóa thử nghiệm. Script ký payload theo định dạng của SePay và kiểm tra cập nhật qua API thật.
+
+### Chạy Postman Collection
+
+Import [ThunderFood.postman_collection.json](backend/ThunderFood.postman_collection.json) vào Postman. Chọn **Run collection**, giữ thứ tự thư mục và bật cookie jar. Mỗi lượt chạy tạo một khách mới, đặt một đơn COD, chuyển sang tài khoản chủ quán để hoàn tất đơn rồi trở lại tài khoản khách để tạo, sửa và xóa đánh giá. Các request tự lấy token CSRF, mã món, mã đơn và phiên bản từ phản hồi của API.
+
+Dùng database thử đã nạp `backend/database/thunderfood_final.sql`. Mặc định collection gọi `http://localhost:5173` qua frontend Docker và chọn quán số 1 của `partner@example.com`. Nếu đổi `restaurantId`, chọn quán đang mở, có món còn bán và thuộc tài khoản `partnerEmail`. Có thể đổi tài khoản quản trị qua `adminEmail` và đặt mật khẩu tương ứng trong các biến collection.
+
+Để chạy bằng Newman từ thư mục gốc khi Spring Boot nghe ở cổng 8080, dùng lệnh sau.
+
+```bash
+newman run backend/ThunderFood.postman_collection.json --env-var "baseUrl=http://localhost:8080" --bail
+```
+
+Các request lỗi kiểm tra cả HTTP status và trường `code`. Giỏ có số lượng bằng 0 và đánh giá trùng đơn trả 400, đọc giỏ sau khi đăng xuất trả 401, khách đọc đơn của đối tác trả 403 và đọc giỏ không tồn tại trả 404.
