@@ -1171,6 +1171,618 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/status:
+    put:
+      tags:
+        - Thực đơn của đối tác
+      operationId: updatePartnerRestaurantOpenStatus
+      summary: Bật hoặc tạm ngưng nhận đơn của quán
+      description: Yêu cầu vai trò RESTAURANT_PARTNER và CSRF. Chỉ quán APPROVED mới được mở cửa nhận đơn.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantOpenStatus'
+      responses:
+        '200':
+          description: Trạng thái mở/đóng mới của quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantOpenStatus'
+        '400':
+          description: BUSINESS_RULE khi quán chưa được duyệt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy quán thuộc đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/categories:
+    get:
+      tags:
+        - Thực đơn của đối tác
+      operationId: listPartnerMenuCategories
+      summary: Danh sách nhóm thực đơn của quán
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Trả kèm số món (itemCount) và trạng thái hiển thị (visible).
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Danh sách nhóm thực đơn.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuCategoryResponse'
+    post:
+      tags:
+        - Thực đơn của đối tác
+      operationId: createPartnerMenuCategory
+      summary: Tạo nhóm thực đơn mới
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategoryRequest'
+      responses:
+        '201':
+          description: Đã tạo nhóm thực đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+        '400':
+          description: Tên nhóm trống, trùng tên hoặc thứ tự âm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/categories/{categoryId}:
+    put:
+      tags:
+        - Thực đơn của đối tác
+      operationId: updatePartnerMenuCategory
+      summary: Cập nhật tên hoặc thứ tự nhóm thực đơn
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategoryRequest'
+      responses:
+        '200':
+          description: Nhóm thực đơn sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc trùng tên nhóm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy nhóm thực đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    delete:
+      tags:
+        - Thực đơn của đối tác
+      operationId: deletePartnerMenuCategory
+      summary: Xóa nhóm thực đơn rỗng
+      description: Chặn xóa bằng 400 BUSINESS_RULE nếu nhóm vẫn đang chứa món ăn chưa xóa mềm.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Đã xóa nhóm thực đơn.
+        '400':
+          description: BUSINESS_RULE khi nhóm vẫn còn món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy nhóm thực đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/items:
+    get:
+      tags:
+        - Thực đơn của đối tác
+      operationId: listPartnerMenuItems
+      summary: Danh sách món ăn của quán
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Danh sách món ăn chưa bị xóa mềm.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItemResponse'
+    post:
+      tags:
+        - Thực đơn của đối tác
+      operationId: createPartnerMenuItem
+      summary: Thêm món ăn mới vào thực đơn
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemRequest'
+      responses:
+        '201':
+          description: Đã tạo món ăn mới.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '400':
+          description: VALIDATION_ERROR hoặc danh mục không thuộc quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/items/{itemId}:
+    get:
+      tags:
+        - Thực đơn của đối tác
+      operationId: getPartnerMenuItem
+      summary: Xem chi tiết một món ăn
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Chi tiết món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '404':
+          description: Không tìm thấy món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    put:
+      tags:
+        - Thực đơn của đối tác
+      operationId: updatePartnerMenuItem
+      summary: Cập nhật thông tin món ăn
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemRequest'
+      responses:
+        '200':
+          description: Món ăn sau khi cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '400':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    delete:
+      tags:
+        - Thực đơn của đối tác
+      operationId: deletePartnerMenuItem
+      summary: Xóa mềm món ăn khỏi thực đơn
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Đã xóa mềm món ăn.
+        '404':
+          description: Không tìm thấy món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{restaurantId}/items/{itemId}/availability:
+    patch:
+      tags:
+        - Thực đơn của đối tác
+      operationId: togglePartnerMenuItemAvailability
+      summary: Bật/tắt trạng thái còn món
+      description: Nếu không truyền query available, máy chủ tự đảo trạng thái hiện tại.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: available
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Món ăn với trạng thái available mới.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '404':
+          description: Không tìm thấy món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/profile-update:
+    get:
+      tags:
+        - Cập nhật hồ sơ quán
+      operationId: getPartnerProfileUpdate
+      summary: Lấy hoặc khởi tạo đề nghị cập nhật hồ sơ quán đang hoạt động
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Quán phải ở trạng thái APPROVED.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Đề nghị cập nhật hiện tại kèm hồ sơ đang áp dụng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '404':
+          description: Không tìm thấy quán đang hoạt động thuộc đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    put:
+      tags:
+        - Cập nhật hồ sơ quán
+      operationId: savePartnerProfileUpdate
+      summary: Lưu bản nháp đề nghị cập nhật hồ sơ quán
+      description: Áp dụng đầy đủ quy tắc đối chiếu chủ tài khoản ngân hàng và lịch mở cửa tối đa 3 khung/ngày không chồng lấn.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateSaveRequest'
+      responses:
+        '200':
+          description: Đã lưu bản nháp đề nghị cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '400':
+          description: VALIDATION_ERROR hoặc BUSINESS_RULE (đang PENDING, sai tên chủ tài khoản, lịch mở cửa chồng lấn/quá 3 khung).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi version không khớp dữ liệu mới nhất.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/profile-update/submit:
+    post:
+      tags:
+        - Cập nhật hồ sơ quán
+      operationId: submitPartnerProfileUpdate
+      summary: Gửi đề nghị cập nhật hồ sơ quán để quản trị viên duyệt
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Đã chuyển đề nghị sang trạng thái PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '400':
+          description: Thiếu version hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi phiên bản đề nghị đã thay đổi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/admin/restaurant-profile-updates:
+    get:
+      tags:
+        - Duyệt cập nhật hồ sơ (Quản trị)
+      operationId: listPendingProfileUpdates
+      summary: Danh sách đề nghị cập nhật hồ sơ đang chờ duyệt
+      description: Chỉ dành cho vai trò ADMIN.
+      responses:
+        '200':
+          description: Danh sách đề nghị PENDING theo thứ tự gửi sớm nhất.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfileUpdateResponse'
+        '403':
+          description: Tài khoản không có vai trò ADMIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/admin/restaurant-profile-updates/{id}:
+    get:
+      tags:
+        - Duyệt cập nhật hồ sơ (Quản trị)
+      operationId: getAdminProfileUpdateDetail
+      summary: Xem chi tiết đề nghị cập nhật hồ sơ (so sánh cũ & mới)
+      description: Chỉ dành cho vai trò ADMIN.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Chi tiết đề nghị cập nhật và hồ sơ hiện hành.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '404':
+          description: Không tìm thấy đề nghị cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/admin/restaurant-profile-updates/{id}/approve:
+    post:
+      tags:
+        - Duyệt cập nhật hồ sơ (Quản trị)
+      operationId: approveProfileUpdate
+      summary: Duyệt và áp dụng hồ sơ cập nhật vào quán đang hoạt động
+      description: Chỉ dành cho vai trò ADMIN và yêu cầu CSRF. Kiểm tra lại toàn bộ quy tắc nghiệp vụ trước khi ghi đè hồ sơ quán.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Đã duyệt và cập nhật hồ sơ quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '400':
+          description: Đề nghị không còn PENDING hoặc vi phạm quy tắc chủ tài khoản/lịch mở cửa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/admin/restaurant-profile-updates/{id}/reject:
+    post:
+      tags:
+        - Duyệt cập nhật hồ sơ (Quản trị)
+      operationId: rejectProfileUpdate
+      summary: Từ chối đề nghị cập nhật hồ sơ quán
+      description: Chỉ dành cho vai trò ADMIN và yêu cầu CSRF. Lý do từ chối bắt buộc từ 5 đến 500 ký tự.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRejectRequest'
+      responses:
+        '200':
+          description: Đã từ chối đề nghị (trạng thái REJECTED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileUpdateResponse'
+        '400':
+          description: Lý do từ chối không hợp lệ hoặc đề nghị không còn PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     sessionCookie:
@@ -2292,3 +2904,125 @@ components:
           $ref: '#/components/schemas/RestaurantDetails'
         open:
           type: boolean
+    RestaurantOpenStatus:
+      type: object
+      required: [open]
+      properties:
+        open:
+          type: boolean
+    MenuCategoryRequest:
+      type: object
+      required: [categoryName]
+      properties:
+        categoryName:
+          type: string
+          maxLength: 120
+        displayOrder:
+          type: integer
+          minimum: 0
+          nullable: true
+    MenuCategoryResponse:
+      type: object
+      required: [id, restaurantId, categoryName, displayOrder, itemCount, visible]
+      properties:
+        id:
+          type: integer
+          format: int64
+        restaurantId:
+          type: integer
+          format: int64
+        categoryName:
+          type: string
+        displayOrder:
+          type: integer
+        itemCount:
+          type: integer
+          format: int64
+        visible:
+          type: boolean
+          description: false khi danh mục đang bị quản trị viên ẩn khỏi trang khách.
+    MenuItemRequest:
+      type: object
+      required: [itemName, price]
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+        itemName:
+          type: string
+          maxLength: 180
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        imageUrl:
+          type: string
+          maxLength: 1000
+          nullable: true
+        available:
+          type: boolean
+          nullable: true
+    ProfileUpdatePayload:
+      type: object
+      required: [basic, representative, bank, details]
+      properties:
+        basic:
+          $ref: '#/components/schemas/RestaurantBasic'
+        representative:
+          $ref: '#/components/schemas/RestaurantRepresentative'
+        bank:
+          $ref: '#/components/schemas/RestaurantBank'
+        details:
+          $ref: '#/components/schemas/RestaurantDetails'
+    ProfileUpdateSaveRequest:
+      type: object
+      required: [payload, version]
+      properties:
+        payload:
+          $ref: '#/components/schemas/ProfileUpdatePayload'
+        version:
+          type: integer
+          format: int64
+    ProfileUpdateRejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    ProfileUpdateResponse:
+      type: object
+      required: [requestId, restaurantId, restaurantName, status, version]
+      properties:
+        requestId:
+          type: integer
+          format: int64
+        restaurantId:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        status:
+          type: string
+          enum: [DRAFT, PENDING, APPROVED, REJECTED]
+        reason:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        submittedAt:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        proposed:
+          $ref: '#/components/schemas/ProfileUpdatePayload'
+        current:
+          $ref: '#/components/schemas/RestaurantRegistration'
