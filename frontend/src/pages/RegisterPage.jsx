@@ -6,7 +6,11 @@ import { ROLES } from '../utils/roleUtils.js';
 import TextField from '../components/TextField.jsx';
 import Alert from '../components/Alert.jsx';
 import Icon from '../components/Icon.jsx';
-import { validatePassword } from '../utils/passwordRules.js';
+import {
+  registrationPasswordRules,
+  validatePasswordConfirmation,
+  validateRegistrationPassword,
+} from '../utils/passwordRules.js';
 
 const PHONE_REGEX = /^0\d{9}$/;
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -49,11 +53,11 @@ function validate(form) {
   if (!phone) errors.phone = 'Vui lòng nhập số điện thoại';
   else if (!PHONE_REGEX.test(phone)) errors.phone = 'Số điện thoại gồm 10 chữ số và bắt đầu bằng 0';
 
-  const passwordError = validatePassword(form.password);
+  const passwordError = validateRegistrationPassword(form.password);
   if (passwordError) errors.password = passwordError;
 
-  if (!form.confirmPassword) errors.confirmPassword = 'Vui lòng nhập lại mật khẩu';
-  else if (form.confirmPassword !== form.password) errors.confirmPassword = 'Mật khẩu nhập lại không khớp';
+  const confirmationError = validatePasswordConfirmation(form.password, form.confirmPassword);
+  if (confirmationError) errors.confirmPassword = confirmationError;
 
   return errors;
 }
@@ -64,13 +68,24 @@ export default function RegisterPage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [confirmationTouched, setConfirmationTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const isPartner = form.accountType === ROLES.RESTAURANT_PARTNER;
+
+  const confirmationError = confirmationTouched
+    ? validatePasswordConfirmation(form.password, form.confirmPassword) || errors.confirmPassword
+    : undefined;
+  const confirmationValid = confirmationTouched && !confirmationError;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
+    if (name === 'confirmPassword') setConfirmationTouched(true);
+    setErrors((prev) => ({
+      ...prev,
+      [name]: undefined,
+      ...(name === 'password' && { confirmPassword: undefined }),
+    }));
   };
 
   const chooseType = (accountType) => {
@@ -81,6 +96,7 @@ export default function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setServerError('');
+    setConfirmationTouched(true);
     const nextErrors = validate(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -180,7 +196,25 @@ export default function RegisterPage() {
               value={form.password}
               onChange={handleChange}
               error={errors.password}
-              hint="Từ 6 đến 64 ký tự"
+              required
+              hint={(
+                <ul className="password-requirements" aria-label="Điều kiện mật khẩu">
+                  {registrationPasswordRules.map(rule => {
+                    const met = rule.test(form.password);
+                    return (
+                      <li key={rule.id} className={met ? 'password-rule--met' : undefined}>
+                        <span className="password-rule__marker" aria-hidden="true">
+                          {met ? <Icon name="check" size={14} /> : '○'}
+                        </span>
+                        <span>
+                          <span className="tf-visually-hidden">{met ? 'Đã đạt. ' : 'Chưa đạt. '}</span>
+                          {rule.label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               autoComplete="new-password"
             />
             <TextField
@@ -189,7 +223,16 @@ export default function RegisterPage() {
               type="password"
               value={form.confirmPassword}
               onChange={handleChange}
-              error={errors.confirmPassword}
+              onBlur={() => setConfirmationTouched(true)}
+              error={confirmationError}
+              valid={confirmationValid}
+              required
+              hint={confirmationValid && (
+                <span className="password-confirmation-valid" role="status">
+                  <Icon name="check" size={14} />
+                  Mật khẩu xác nhận trùng khớp
+                </span>
+              )}
               autoComplete="new-password"
             />
           </div>

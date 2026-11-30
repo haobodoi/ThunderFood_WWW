@@ -734,6 +734,39 @@ textarea {
   font-size: 13px;
 }
 
+.field--valid .field__input:not(:focus) {
+  border-color: var(--success);
+}
+
+.password-requirements {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #6b7280;
+}
+
+.password-requirements li,
+.password-confirmation-valid {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.password-rule__marker,
+.password-confirmation-valid svg {
+  display: inline-flex;
+  align-self: center;
+  flex: 0 0 14px;
+  justify-content: center;
+}
+
+.password-rule--met,
+.password-confirmation-valid {
+  color: var(--success);
+}
+
 .type-picker {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -40,13 +40,19 @@ public class AuthService {
         String phone = InputNormalizerUtil.phone(request.phone());
 
         Map<String, String> errors = new LinkedHashMap<>();
-        // BCrypt chỉ nhận tối đa 72 byte: chặn trước để trả HTTP 400 thay vì lỗi 500 khi băm (F04).
-        if (PasswordRules.exceedsMaxBytes(request.password())) {
-            errors.put("password", PasswordRules.MAX_BYTES_MESSAGE);
+        String passwordError = PasswordRules.registrationError(request.password());
+        if (passwordError != null) {
+            errors.put("password", passwordError);
         }
-        if (!request.password().equals(request.confirmPassword())) {
-            errors.put("confirmPassword", "Mật khẩu nhập lại không khớp");
+        if (request.confirmPassword() == null || request.confirmPassword().isEmpty()) {
+            errors.put("confirmPassword", "Vui lòng nhập lại mật khẩu");
+        } else if (!request.confirmPassword().equals(request.password())) {
+            errors.put("confirmPassword", "Mật khẩu xác nhận không khớp");
         }
+        if (!errors.isEmpty()) {
+            throw new FieldValidationException("Thông tin đăng ký chưa hợp lệ", errors);
+        }
+
         if (userRepository.existsByEmail(email)) {
             errors.put("email", "Email này đã được đăng ký");
         }

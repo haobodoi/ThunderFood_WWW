@@ -6,6 +6,7 @@ export default function TextField({
   name,
   value,
   onChange,
+  onBlur,
   error,
   hint,
   type = 'text',
@@ -13,14 +14,17 @@ export default function TextField({
   autoComplete,
   autoFocus = false,
   disabled = false,
+  required = false,
+  valid = false,
 }) {
   const [visible, setVisible] = useState(false);
   const isPassword = type === 'password';
   const inputType = isPassword && visible ? 'text' : type;
-  const describedBy = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
+  const showHint = hint && (!error || typeof hint !== 'string');
+  const describedBy = [error && `${name}-error`, showHint && `${name}-hint`].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={`field ${error ? 'field--error' : ''}`}>
+    <div className={`field ${error ? 'field--error' : valid ? 'field--valid' : ''}`}>
       <label className="field__label" htmlFor={name}>
         {label}
       </label>
@@ -31,10 +35,12 @@ export default function TextField({
           type={inputType}
           value={value}
           onChange={onChange}
+          onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
           autoFocus={autoFocus}
           disabled={disabled}
+          required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className="field__input"
@@ -51,16 +57,15 @@ export default function TextField({
           </button>
         )}
       </div>
-      {error ? (
+      {error && (
         <p className="field__error" id={`${name}-error`}>
           {error}
         </p>
-      ) : (
-        hint && (
-          <p className="field__hint" id={`${name}-hint`}>
-            {hint}
-          </p>
-        )
+      )}
+      {showHint && (
+        <div className="field__hint" id={`${name}-hint`}>
+          {hint}
+        </div>
       )}
     </div>
   );

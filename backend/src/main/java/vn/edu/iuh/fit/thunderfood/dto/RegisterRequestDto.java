@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import vn.edu.iuh.fit.thunderfood.enums.AccountTypeEnum;
-import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
 
 public record RegisterRequestDto(
         @NotBlank(message = "Vui lòng nhập họ tên")
@@ -22,14 +21,15 @@ public record RegisterRequestDto(
         @Pattern(regexp = "^0\\d{9}$", message = "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0")
         String phone,
 
-        @NotBlank(message = "Vui lòng nhập mật khẩu")
-        @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = PasswordRules.LENGTH_MESSAGE)
         String password,
 
-        @NotBlank(message = "Vui lòng nhập lại mật khẩu")
         String confirmPassword,
 
         @NotNull(message = "Vui lòng chọn loại tài khoản")
         AccountTypeEnum accountType
 ) {
+    @Override
+    public String toString() {
+        return "RegisterRequestDto[accountType=" + accountType + "]";
+    }
 }

@@ -1,4 +1,4 @@
-// Quy tắc mật khẩu khớp với backend (util/PasswordRules.java): 6–64 ký tự và tối đa 72 byte UTF-8 vì giới hạn của BCrypt.
+// Giới hạn dùng chung cho đổi mật khẩu và đăng ký. Đăng ký có thêm quy tắc mật khẩu mạnh.
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 64;
 export const PASSWORD_MAX_BYTES = 72;
@@ -16,4 +16,25 @@ export function validatePassword(value, label = 'Mật khẩu') {
   }
   if (passwordByteLength(value) > PASSWORD_MAX_BYTES) return PASSWORD_MAX_BYTES_MESSAGE;
   return '';
+}
+
+// Các tiêu chí này dùng chung cho danh sách trực tiếp và kiểm tra khi gửi form.
+export const registrationPasswordRules = [
+  { id: 'length', label: 'Ít nhất 8 ký tự', test: value => [...value].length >= 8 },
+  { id: 'uppercase', label: 'Ít nhất 1 chữ in hoa (A–Z)', test: value => /[A-Z]/.test(value) },
+  { id: 'lowercase', label: 'Ít nhất 1 chữ in thường (a–z)', test: value => /[a-z]/.test(value) },
+  { id: 'digit', label: 'Ít nhất 1 chữ số (0–9)', test: value => /[0-9]/.test(value) },
+  { id: 'special', label: 'Ít nhất 1 ký tự đặc biệt (ví dụ @, #, !)', test: value => /[\p{P}\p{S}]/u.test(value) },
+];
+
+export function validateRegistrationPassword(value) {
+  if (!value) return 'Vui lòng nhập mật khẩu';
+  const unmetRule = registrationPasswordRules.find(rule => !rule.test(value));
+  if (unmetRule) return `Mật khẩu phải có ${unmetRule.label.toLowerCase()}`;
+  return validatePassword(value);
+}
+
+export function validatePasswordConfirmation(password, confirmation) {
+  if (!confirmation) return 'Vui lòng nhập lại mật khẩu';
+  return confirmation === password ? '' : 'Mật khẩu xác nhận không khớp';
 }
