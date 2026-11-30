@@ -2743,6 +2743,1335 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminOrderAction'
+  /api/admin/users:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminUsers
+      summary: Tìm tài khoản và vai trò
+      description: Yêu cầu vai trò ADMIN. items gồm id, fullName, email, phone, role, status, createdAt, lastLoginAt;
+        không trả hash mật khẩu.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - CUSTOMER
+          - RESTAURANT_PARTNER
+          - ADMIN
+          - STAFF
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/users/{id}:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminUser
+      summary: Xem chi tiết tài khoản
+      description: 'Yêu cầu vai trò ADMIN. '
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+  /api/admin/users/{id}/access:
+    patch:
+      tags:
+      - ADMIN
+      operationId: adminUserAccess
+      summary: Khóa/mở tài khoản hoặc đổi quyền
+      description: Yêu cầu vai trò ADMIN.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserAccess'
+  /api/admin/users/staff:
+    post:
+      tags:
+      - ADMIN
+      operationId: adminCreateStaff
+      summary: Tạo tài khoản ADMIN/STAFF
+      description: Yêu cầu vai trò ADMIN.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '201':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                required:
+                - id
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminStaffRequest'
+  /api/admin/catalog/restaurants:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminCatalogRestaurants
+      summary: Chọn quán để quản lý thực đơn
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Không liệt kê hồ sơ DRAFT; items gồm id, name, ownerId, status,
+        deliveryFee, open.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/catalog/{restaurant}/items:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminCatalogItems
+      summary: Liệt kê món ăn
+      description: 'Yêu cầu vai trò ADMIN hoặc STAFF. items: id, itemName, categoryId, categoryName, price, description,
+        imageUrl, available, approvalStatus. categories: id, categoryName, displayOrder, visible, itemCount.'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - available
+          - unavailable
+          - hidden
+          - pending
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - price
+          - name
+          default: newest
+    post:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminCreateItems
+      summary: Thêm items
+      description: Yêu cầu vai trò ADMIN hoặc STAFF.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '201':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemRequest'
+  /api/admin/catalog/{restaurant}/items/{id}:
+    put:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminUpdateItems
+      summary: Cập nhật items
+      description: Yêu cầu vai trò ADMIN hoặc STAFF.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemRequest'
+    delete:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminDeleteItems
+      summary: Xóa items
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Món được xóa mềm, giữ snapshot đơn cũ. Danh mục chỉ xóa khi không
+        còn món chưa xóa.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+  /api/admin/catalog/{restaurant}/items/{id}/visibility:
+    patch:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminVisibilityItems
+      summary: Ẩn/hiện items
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Ẩn danh mục chặn cả món trong giỏ cũ; ẩn món thay đổi approvalStatus,
+        không xóa dữ liệu đơn. Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVisibility'
+  /api/admin/catalog/{restaurant}/categories:
+    get:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminCatalogCategories
+      summary: Liệt kê danh mục
+      description: 'Yêu cầu vai trò ADMIN hoặc STAFF. items: id, itemName, categoryId, categoryName, price, description,
+        imageUrl, available, approvalStatus. categories: id, categoryName, displayOrder, visible, itemCount.'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+    post:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminCreateCategories
+      summary: Thêm categories
+      description: Yêu cầu vai trò ADMIN hoặc STAFF.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '201':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategoryRequest'
+  /api/admin/catalog/{restaurant}/categories/{id}:
+    put:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminUpdateCategories
+      summary: Cập nhật categories
+      description: Yêu cầu vai trò ADMIN hoặc STAFF.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCategoryRequest'
+    delete:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminDeleteCategories
+      summary: Xóa categories
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Món được xóa mềm, giữ snapshot đơn cũ. Danh mục chỉ xóa khi không
+        còn món chưa xóa.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+  /api/admin/catalog/{restaurant}/categories/{id}/visibility:
+    patch:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminVisibilityCategories
+      summary: Ẩn/hiện categories
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Ẩn danh mục chặn cả món trong giỏ cũ; ẩn món thay đổi approvalStatus,
+        không xóa dữ liệu đơn. Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: restaurant
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVisibility'
+  /api/admin/uploads:
+    post:
+      tags:
+      - ADMIN hoặc STAFF
+      operationId: adminUpload
+      summary: Tải ảnh món ăn
+      description: Yêu cầu vai trò ADMIN hoặc STAFF. Ảnh JPG/PNG/WEBP tối đa 1MB, multipart field file. Thao tác ghi
+        yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                required:
+                - url
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+  /api/admin/stores/{id}:
+    put:
+      tags:
+      - ADMIN
+      operationId: adminStore
+      summary: Cập nhật phí giao và trạng thái quán
+      description: Yêu cầu vai trò ADMIN.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminStoreRequest'
+  /api/admin/activity:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminActivity
+      summary: Đọc nhật ký quản trị
+      description: Yêu cầu vai trò ADMIN. items gồm id, actor, action, target, detail, createdAt; không có API xóa
+        nhật ký.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/complaints:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminComplaints
+      summary: Liệt kê khiếu nại
+      description: Yêu cầu vai trò ADMIN. items gồm id, orderId, customer, title, content, status, response, createdAt.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - PROCESSING
+          - RESOLVED
+          - REJECTED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/complaints/{id}:
+    patch:
+      tags:
+      - ADMIN
+      operationId: adminResolveComplaint
+      summary: Xử lý khiếu nại
+      description: Yêu cầu vai trò ADMIN.  Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminComplaintRequest'
+  /api/admin/restaurant-reviews:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminRestaurantQueue
+      summary: Tìm hồ sơ quán theo trạng thái
+      description: 'Yêu cầu vai trò ADMIN. '
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+        description: Từ khóa tối đa 150 ký tự; tìm kiếm không phân biệt hoa thường theo collation DB.
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - LOCKED
+          default: PENDING
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
 components:
   securitySchemes:
     sessionCookie:
@@ -4279,3 +5608,139 @@ components:
             additionalProperties: true
       description: Giá/tên món và tài khoản nhận tiền là snapshot khi đặt. Chi tiết có lịch sử trạng thái, bản ghi thanh
         toán và ghi chú nội bộ.
+    AdminVisibility:
+      type: object
+      properties:
+        visible:
+          type: boolean
+      required:
+      - visible
+    AdminUserAccess:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+        role:
+          type: string
+          enum:
+          - CUSTOMER
+          - RESTAURANT_PARTNER
+          - ADMIN
+          - STAFF
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      description: Chỉ đổi vai trò ADMIN ↔ STAFF; giữ vai trò khách/đối tác. Không tự khóa/đổi quyền và phải giữ ít
+        nhất một ADMIN hoạt động. Phiên cũ bị thu hồi khi khóa/đổi quyền.
+      required:
+      - status
+      - role
+      - reason
+    AdminStaffRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 190
+        phone:
+          type: string
+          pattern: ^0[0-9]{9}$
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 12
+          maxLength: 72
+          description: Tối đa 72 byte UTF-8.
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+      required:
+      - fullName
+      - email
+      - phone
+      - password
+      - role
+    AdminStoreRequest:
+      type: object
+      properties:
+        deliveryFee:
+          type: number
+          minimum: 0
+          maximum: 9999999999.99
+          multipleOf: 0.01
+        open:
+          type: boolean
+      description: Bật nhận đơn yêu cầu quán đã duyệt; giờ mở cửa vẫn được áp dụng khi đặt hàng.
+      required:
+      - deliveryFee
+      - open
+    AdminComplaintRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PROCESSING
+          - RESOLVED
+          - REJECTED
+        response:
+          type: string
+          minLength: 5
+          maxLength: 2000
+      description: Khiếu nại RESOLVED/REJECTED không được xử lý tiếp.
+      required:
+      - status
+      - response
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+          - CUSTOMER
+          - RESTAURANT_PARTNER
+          - ADMIN
+          - STAFF
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+        lockReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        orderCount:
+          type: integer
+          format: int64
+      description: Không chứa passwordHash. Trường chi tiết bổ sung địa chỉ, lý do khóa và số đơn.
