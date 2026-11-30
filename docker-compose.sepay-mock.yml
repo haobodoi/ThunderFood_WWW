@@ -1,6 +1,10 @@
 name: thunderfood-sepay-mock
 
 services:
+  swagger-ui:
+    ports: !override
+      - "127.0.0.1:15081:8080"
+
   db:
     environment:
       MARIADB_ROOT_PASSWORD: sepay-local-only
