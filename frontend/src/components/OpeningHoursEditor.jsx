@@ -33,6 +33,9 @@ export function validateSchedule(schedule) {
   const enabledDays = DAYS.filter((day) => schedule[day.value].enabled);
   if (enabledDays.length === 0) return 'Vui lòng bật ít nhất một ngày mở cửa';
   for (const day of enabledDays) {
+    if (schedule[day.value].slots.length > MAX_SLOTS) {
+      return `${day.label}: tối đa ${MAX_SLOTS} khung giờ`;
+    }
     const slots = [...schedule[day.value].slots].sort((a, b) => a.openTime.localeCompare(b.openTime));
     for (let i = 0; i < slots.length; i += 1) {
       if (!slots[i].openTime || !slots[i].closeTime) return `${day.label}: vui lòng chọn đủ giờ mở và đóng cửa`;

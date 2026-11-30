@@ -5,6 +5,7 @@ public record MenuCategoryResponseDto(
         Long restaurantId,
         String categoryName,
         Integer displayOrder,
-        Long itemCount
+        Long itemCount,
+        Boolean visible
 ) {
 }

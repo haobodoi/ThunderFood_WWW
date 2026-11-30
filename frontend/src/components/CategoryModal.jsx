@@ -56,6 +56,7 @@ export default function CategoryModal({
           <div className="field__control">
             <input
               id="category-name-input"
+              name="categoryName"
               required
               maxLength={120}
               aria-invalid={Boolean(fieldError)}
@@ -82,6 +83,7 @@ export default function CategoryModal({
           <div className="field__control">
             <input
               id="category-order-input"
+              name="displayOrder"
               type="number"
               min="0"
               className="field__input"

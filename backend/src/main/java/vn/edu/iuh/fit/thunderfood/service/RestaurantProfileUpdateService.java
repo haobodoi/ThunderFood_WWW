@@ -16,6 +16,7 @@ import vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.TagTypeEnum;
 import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
+import vn.edu.iuh.fit.thunderfood.exception.FieldValidationException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.*;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
@@ -135,15 +136,60 @@ public class RestaurantProfileUpdateService {
     private Response response(RestaurantProfileUpdateEntity row, RestaurantEntity restaurant) { return new Response(row.getId(), row.getRestaurantId(), restaurant.getRestaurantName(), row.getStatus(), row.getStatusReason(), row.getVersion(), row.getSubmittedAt(), row.getReviewedAt(), read(row), RestaurantRegistrationDto.from(restaurant)); }
 
     private void validate(long owner, Payload p) {
-        if (!ProvinceUtil.isValid(InputNormalizerUtil.text(p.basic().province()))) throw new BusinessException("Tỉnh/thành phố không hợp lệ");
-        if (!files.isStoredFile(p.representative().idFrontImage(), owner, true) || !files.isStoredFile(p.representative().idBackImage(), owner, true)) throw new BusinessException("Ảnh giấy tờ không hợp lệ");
+        if (p == null || p.basic() == null || p.representative() == null || p.bank() == null || p.details() == null) {
+            throw new BusinessException("Hồ sơ cập nhật thiếu thông tin bắt buộc");
+        }
+        if (!ProvinceUtil.isValid(InputNormalizerUtil.text(p.basic().province()))) {
+            throw new BusinessException("Tỉnh/thành phố không hợp lệ");
+        }
+        if (!files.isStoredFile(p.representative().idFrontImage(), owner, true)
+                || !files.isStoredFile(p.representative().idBackImage(), owner, true)) {
+            throw new BusinessException("Ảnh giấy tờ không hợp lệ");
+        }
         boolean individual = p.representative().businessType() == BusinessTypeEnum.INDIVIDUAL;
-        if (!individual && (!files.isStoredFile(p.representative().businessLicenseImage(), owner, true) || p.representative().taxCode() == null || !p.representative().taxCode().matches("^\\d{10}(-\\d{3})?$"))) throw new BusinessException("Thông tin doanh nghiệp hoặc giấy phép không hợp lệ");
-        if (!files.isStoredFile(p.details().avatarImage(), owner, false) || !files.isStoredFile(p.details().coverImage(), owner, false)) throw new BusinessException("Ảnh quán không hợp lệ");
-        if (p.details().openingHours().stream().anyMatch(h -> !h.closeTime().isAfter(h.openTime()))) throw new BusinessException("Giờ đóng cửa phải sau giờ mở cửa");
+        if (!individual) {
+            String businessName = InputNormalizerUtil.textOrNull(p.representative().businessName());
+            String taxCode = InputNormalizerUtil.textOrNull(p.representative().taxCode());
+            if (businessName == null) {
+                throw new FieldValidationException("Vui lòng nhập tên hộ kinh doanh/doanh nghiệp",
+                        Map.of("businessName", "Vui lòng nhập tên hộ kinh doanh/doanh nghiệp"));
+            }
+            if (taxCode == null || !taxCode.matches(RestaurantProfileRules.TAX_CODE_REGEX)) {
+                throw new FieldValidationException("Mã số thuế gồm 10 số (hoặc 10 số kèm -3 số chi nhánh)",
+                        Map.of("taxCode", "Mã số thuế gồm 10 số (hoặc 10 số kèm -3 số chi nhánh)"));
+            }
+            if (!files.isStoredFile(p.representative().businessLicenseImage(), owner, true)) {
+                throw new FieldValidationException("Vui lòng tải ảnh giấy phép kinh doanh",
+                        Map.of("businessLicenseImage", "Vui lòng tải ảnh giấy phép kinh doanh"));
+            }
+        }
+        String bankHolderError = RestaurantProfileRules.validateBankAccountHolder(
+                p.representative().businessType(),
+                p.representative().repFullName(),
+                p.representative().businessName(),
+                p.bank().bankAccountHolder());
+        if (bankHolderError != null) {
+            throw new FieldValidationException(bankHolderError, Map.of("bankAccountHolder", bankHolderError));
+        }
+        if (!files.isStoredFile(p.details().avatarImage(), owner, false)
+                || !files.isStoredFile(p.details().coverImage(), owner, false)) {
+            throw new BusinessException("Ảnh quán không hợp lệ");
+        }
+        String hoursError = RestaurantProfileRules.validateOpeningHours(p.details().openingHours());
+        if (hoursError != null) {
+            throw new FieldValidationException(hoursError, Map.of("openingHours", hoursError));
+        }
+        if (p.details().serviceTypeIds() == null || p.details().serviceTypeIds().isEmpty()
+                || p.details().cuisineIds() == null || p.details().cuisineIds().isEmpty()) {
+            throw new BusinessException("Phân loại quán không hợp lệ");
+        }
         var ids = Stream.concat(p.details().serviceTypeIds().stream(), p.details().cuisineIds().stream()).collect(Collectors.toSet());
         var mapped = tags.findAllById(ids).stream().collect(Collectors.toMap(TagEntity::getId, x -> x));
-        if (mapped.size() != ids.size() || p.details().serviceTypeIds().stream().anyMatch(id -> mapped.get(id).getTagType() != TagTypeEnum.SERVICE_TYPE) || p.details().cuisineIds().stream().anyMatch(id -> mapped.get(id).getTagType() != TagTypeEnum.CUISINE)) throw new BusinessException("Phân loại quán không hợp lệ");
+        if (mapped.size() != ids.size()
+                || p.details().serviceTypeIds().stream().anyMatch(id -> mapped.get(id).getTagType() != TagTypeEnum.SERVICE_TYPE)
+                || p.details().cuisineIds().stream().anyMatch(id -> mapped.get(id).getTagType() != TagTypeEnum.CUISINE)) {
+            throw new BusinessException("Phân loại quán không hợp lệ");
+        }
     }
 
     private void apply(RestaurantEntity r, long owner, Payload p) {
