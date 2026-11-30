@@ -276,7 +276,7 @@ Docker đóng gói backend với `-DskipTests`. Từ thư mục `backend/`, ch�
 
 ### Chạy Postman Collection
 
-Import [ThunderFood.postman_collection.json](backend/ThunderFood.postman_collection.json) vào Postman. Chọn **Run collection**, giữ thứ tự thư mục và bật cookie jar. Mỗi lượt chạy tạo một khách mới, đặt một đơn COD, chuyển sang tài khoản chủ quán để hoàn tất đơn rồi trở lại tài khoản khách để tạo, sửa và xóa đánh giá. Các request tự lấy token CSRF, mã món, mã đơn và phiên bản từ phản hồi của API.
+Import [ThunderFood.postman_collection.json](backend/ThunderFood.postman_collection.json) vào Postman. Chọn **Run collection**, giữ thứ tự thư mục và bật cookie jar. Mỗi lượt chạy tạo một khách mới và hai đơn COD. Với đơn đầu, collection gửi lại checkout cùng `Idempotency-Key` để kiểm tra chỉ tạo một đơn, rồi đổi nội dung với cùng khóa để kiểm tra lỗi `409 STALE_VERSION`. Khách hủy đơn thứ hai. Chủ quán giao đơn đầu để khách tạo, sửa và xóa đánh giá. Các request tự lấy token CSRF, mã món, mã đơn và phiên bản từ phản hồi của API.
 
 Dùng database thử đã nạp `backend/database/thunderfood_final.sql`. Mặc định collection gọi `http://localhost:5173` qua frontend Docker và chọn quán số 1 của `partner@example.com`. Nếu đổi `restaurantId`, chọn quán đang mở, có món còn bán và thuộc tài khoản `partnerEmail`. Có thể đổi tài khoản quản trị qua `adminEmail` và đặt mật khẩu tương ứng trong các biến collection.
 
@@ -287,3 +287,20 @@ newman run backend/ThunderFood.postman_collection.json --env-var "baseUrl=http:/
 ```
 
 Các request lỗi kiểm tra cả HTTP status và trường `code`. Giỏ có số lượng bằng 0 và đánh giá trùng đơn trả 400, đọc giỏ sau khi đăng xuất trả 401, khách đọc đơn của đối tác trả 403 và đọc giỏ không tồn tại trả 404.
+
+**Thanh toán VietQR và hoàn tiền.** Để chạy thêm thư mục `Payment`, đặt `paymentMode` trong **environment** của Postman rồi chạy lại toàn bộ collection. Thư mục này tạo một đơn ONLINE riêng, xác nhận tiền, kiểm tra đơn trong danh sách cần hoàn sau khi quán từ chối và đọc lại trạng thái `REFUNDED` sau khi quán ghi nhận hoàn tiền.
+
+| `paymentMode` | Cấu hình trên môi trường thử |
+|---|---|
+| Để trống | Chạy luồng COD mặc định. |
+| `manual` | Dùng stack thường và quán có tài khoản ngân hàng hỗ trợ VietQR. Chủ quán xác nhận qua `confirm-payment`. |
+| `mock` | Đặt `baseUrl=http://127.0.0.1:15173` và `sepayMockToken` bằng `SEPAY_MOCK_TOKEN` của [stack mock](#chạy-sepay-mock-trên-máy-local). Giá trị demo mặc định là `thunderfood-local`. |
+| `webhook` | Trỏ `baseUrl` vào backend thử nghiệm, đặt `sepayWebhookSecret` bằng `SEPAY_WEBHOOK_SECRET` của backend đó và thêm tài khoản của quán vào `SEPAY_BANK_ACCOUNTS`. Collection lấy mã đơn, số tiền và tài khoản từ QR, ký HMAC trên JSON gửi đến webhook rồi kiểm tra kết quả đối soát. |
+
+Ví dụ chạy SePay mock bằng Newman 6.2.3 từ thư mục gốc:
+
+```bash
+newman run backend/ThunderFood.postman_collection.json --bail \
+  --env-var "baseUrl=http://127.0.0.1:15173" --env-var "paymentMode=mock" \
+  --env-var "sepayMockToken=thunderfood-local"
+```

@@ -2,7 +2,7 @@
   "info": {
     "name": "ThunderFood",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, hai đơn COD: khách hủy một đơn, đối tác giao đơn còn lại để khách đánh giá. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập."
+    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, hai đơn COD: khách hủy một đơn, đối tác giao đơn còn lại để khách đánh giá. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập. Bật thư mục Payment bằng biến môi trường paymentMode để kiểm tra VietQR và hoàn tiền cho một đơn ONLINE riêng."
   },
   "variable": [
     {
@@ -967,6 +967,602 @@
                   "    pm.expect(data.orderStatus).to.equal(\"CANCELLED\");",
                   "    pm.expect(data.paymentStatus).to.equal(\"FAILED\");",
                   "    pm.expect(data.cancelReason).to.equal(\"Khách thay đổi kế hoạch\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "description": "Chạy sau Order trên dữ liệu demo. Chọn paymentMode trong environment: manual, mock hoặc webhook. Dùng sepayMockToken cho mock. Với webhook, trỏ baseUrl vào backend thử nghiệm có cấu hình tài khoản nhận SePay của quán và đặt sepayWebhookSecret bằng khóa thử nghiệm.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const mode = pm.environment.get(\"paymentMode\");",
+              "if (!mode || mode === \"off\") {",
+              "    pm.execution.skipRequest();",
+              "} else {",
+              "    let error;",
+              "    if (![\"manual\", \"mock\", \"webhook\"].includes(mode)) {",
+              "        error = \"paymentMode phải là manual, mock hoặc webhook.\";",
+              "    } else if (mode === \"mock\" && !pm.environment.get(\"sepayMockToken\")) {",
+              "        error = \"Cần khai báo sepayMockToken trong environment.\";",
+              "    } else if (mode === \"webhook\" && !pm.environment.get(\"sepayWebhookSecret\")) {",
+              "        error = \"Cần khai báo sepayWebhookSecret của backend thử nghiệm trong environment.\";",
+              "    }",
+              "    if (error) {",
+              "        pm.test(\"Cấu hình môi trường thanh toán\", () => pm.expect.fail(error));",
+              "        pm.execution.skipRequest();",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Lấy phiên bản giỏ cho đơn chuyển khoản",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"payCartVersion\", \"payExpectedLines\", \"payTotal\", \"payOrderId\", \"payOrderCode\", \"payQr\", \"payCreatedAt\"]",
+                  "    .forEach(key => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giỏ đã chuyển hết món sang đơn trước\", () => {",
+                  "    const cart = pm.response.json();",
+                  "    pm.expect(cart.items).to.deep.equal([]);",
+                  "    pm.collectionVariables.set(\"payCartVersion\", cart.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm món vào giỏ để thanh toán online",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"version\": {{payCartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Thêm đúng món vào giỏ\", () => {",
+                  "    const cart = pm.response.json();",
+                  "    pm.expect(cart.cartId).to.equal(Number(pm.variables.get(\"cartId\")));",
+                  "    pm.expect(cart.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem tổng tiền chuyển khoản",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/checkout?cartId={{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Quán hỗ trợ thanh toán online cho giỏ này\", () => {",
+                  "    const cart = pm.response.json();",
+                  "    pm.expect(cart.onlineAvailable).to.equal(true);",
+                  "    pm.expect(cart.items).to.have.lengthOf(1);",
+                  "    pm.expect(cart.items[0].available).to.equal(true);",
+                  "    pm.collectionVariables.set(\"payCartVersion\", cart.version);",
+                  "    pm.collectionVariables.set(\"payTotal\", cart.totalAmount);",
+                  "    pm.collectionVariables.set(\"payExpectedLines\", JSON.stringify(cart.items.map(({id, lineTotal}) => ({id, lineTotal}))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo đơn ONLINE và lấy thông tin QR",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cartId}},\n  \"version\": {{payCartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"paymentMethod\": \"ONLINE\",\n  \"expectedTotal\": {{payTotal}},\n  \"expectedLines\": {{payExpectedLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Đơn chờ thanh toán với QR đúng chế độ\", () => {",
+                  "    const order = pm.response.json();",
+                  "    const mode = pm.environment.get(\"paymentMode\");",
+                  "    pm.expect(order.orderId).to.be.a(\"number\").and.not.equal(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(order.orderStatus).to.equal(\"PENDING\");",
+                  "    pm.expect(order.paymentStatus).to.equal(\"UNPAID\");",
+                  "    pm.expect(order.paymentMethod).to.equal(\"ONLINE\");",
+                  "    pm.expect(order.qr.amount).to.equal(Number(pm.variables.get(\"payTotal\")));",
+                  "    pm.expect(order.qr.content).to.equal(order.orderCode.replace(/-/g, \"\"));",
+                  "    pm.expect(order.qr.simulated).to.equal(mode === \"mock\");",
+                  "    if (mode === \"webhook\") pm.expect(order.qr.automatic).to.equal(true);",
+                  "    pm.collectionVariables.set(\"payOrderId\", order.orderId);",
+                  "    pm.collectionVariables.set(\"payOrderCode\", order.orderCode);",
+                  "    pm.collectionVariables.set(\"payQr\", JSON.stringify(order.qr));",
+                  "    pm.collectionVariables.set(\"payCreatedAt\", order.createdAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mô phỏng nhận tiền bằng SePay mock",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/webhooks/sepay/mock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"{{payTransferCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"paymentMode\") !== \"mock\") {",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"payTransferCode\", JSON.parse(pm.collectionVariables.get(\"payQr\")).content);",
+                  "    pm.request.headers.upsert({key: \"Authorization\", value: \"Apikey \" + pm.environment.get(\"sepayMockToken\")});",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giao dịch mô phỏng đã xác nhận đúng đơn\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.orderCode).to.equal(pm.collectionVariables.get(\"payOrderCode\"));",
+                  "    pm.expect(result.orderStatus).to.equal(\"CONFIRMED\");",
+                  "    pm.expect(result.paymentStatus).to.equal(\"PAID\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi webhook HMAC cho giao dịch thử nghiệm",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/webhooks/sepay",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payWebhookJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"paymentMode\") !== \"webhook\") {",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    const qr = JSON.parse(pm.collectionVariables.get(\"payQr\"));",
+                  "    const raw = JSON.stringify({",
+                  "        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),",
+                  "        gateway: qr.bankName,",
+                  "        transactionDate: pm.collectionVariables.get(\"payCreatedAt\").slice(0, 19).replace(\"T\", \" \"),",
+                  "        accountNumber: qr.accountNumber,",
+                  "        code: qr.content,",
+                  "        transferType: \"in\",",
+                  "        transferAmount: qr.amount",
+                  "    });",
+                  "    const timestamp = String(Math.floor(Date.now() / 1000));",
+                  "    const message = timestamp + \".\" + raw;",
+                  "    const secret = pm.environment.get(\"sepayWebhookSecret\");",
+                  "    pm.variables.set(\"payWebhookJson\", raw);",
+                  "    pm.request.headers.upsert({key: \"X-SePay-Timestamp\", value: timestamp});",
+                  "    function setSignature(hex) {",
+                  "        pm.request.headers.upsert({key: \"X-SePay-Signature\", value: \"sha256=\" + hex});",
+                  "    }",
+                  "    if (typeof crypto !== \"undefined\" && crypto.subtle) {",
+                  "        const encoder = new TextEncoder();",
+                  "        crypto.subtle.importKey(\"raw\", encoder.encode(secret), {name: \"HMAC\", hash: \"SHA-256\"}, false, [\"sign\"])",
+                  "            .then(key => crypto.subtle.sign(\"HMAC\", key, encoder.encode(message)))",
+                  "            .then(bytes => setSignature(Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, \"0\")).join(\"\")));",
+                  "    } else {",
+                  "        // Newman 6 dùng sandbox chưa có Web Crypto.",
+                  "        setSignature(require(\"crypto-js\").HmacSHA256(message, secret).toString());",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Webhook đã nhận thông báo\", () => pm.expect(pm.response.json().success).to.equal(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chủ quán đăng nhập để xử lý thanh toán",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{partnerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{partnerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"RESTAURANT_PARTNER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"partnerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF cho nghiệp vụ thanh toán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chủ quán xác nhận chuyển khoản thủ công",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/partner/orders/{{payOrderId}}/confirm-payment",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"paymentMode\") !== \"manual\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Từ chối đơn online đã nhận tiền",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/partner/orders/{{payOrderId}}/status",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"REJECTED\",\"reason\":\"Quán hết món theo tình huống kiểm thử\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra đơn chờ hoàn tiền",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/partner/orders?refunds=true&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đơn bị từ chối vẫn ghi nhận đã thanh toán\", () => {",
+                  "    const order = pm.response.json().items.find(o => o.orderId === Number(pm.variables.get(\"payOrderId\")));",
+                  "    pm.expect(order).to.be.an(\"object\");",
+                  "    pm.expect(order.orderStatus).to.equal(\"REJECTED\");",
+                  "    pm.expect(order.paymentStatus).to.equal(\"PAID\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chủ quán ghi nhận đã hoàn tiền",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/partner/orders/{{payOrderId}}/refund",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trở lại tài khoản khách thanh toán online",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy lại CSRF của khách sau hoàn tiền",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách kiểm tra kết quả hoàn tiền",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{payOrderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đơn online bị từ chối và đã hoàn tiền\", () => {",
+                  "    const order = pm.response.json();",
+                  "    pm.expect(order.orderId).to.equal(Number(pm.variables.get(\"payOrderId\")));",
+                  "    pm.expect(order.orderStatus).to.equal(\"REJECTED\");",
+                  "    pm.expect(order.paymentStatus).to.equal(\"REFUNDED\");",
+                  "    pm.expect(order.qr).to.be.null;",
                   "});"
                 ]
               }
