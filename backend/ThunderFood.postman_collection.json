@@ -2,7 +2,7 @@
   "info": {
     "name": "ThunderFood",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, một đơn COD và một đánh giá cho đơn đó. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập."
+    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, hai đơn COD: khách hủy một đơn, đối tác giao đơn còn lại để khách đánh giá. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập."
   },
   "variable": [
     {
@@ -600,6 +600,7 @@
                   "    pm.collectionVariables.set(\"cartVersion\", data.version);",
                   "    pm.collectionVariables.set(\"expectedTotal\", data.totalAmount);",
                   "    pm.collectionVariables.set(\"expectedLines\", JSON.stringify(data.items.map(({id, lineTotal}) => ({id, lineTotal}))));",
+                  "    pm.collectionVariables.set(\"checkoutKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
                   "});"
                 ]
               }
@@ -619,6 +620,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
               }
             ],
             "body": {
@@ -651,6 +656,96 @@
           ]
         },
         {
+          "name": "Gửi lại yêu cầu đặt đơn với cùng khóa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cartId}},\n  \"version\": {{cartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"paymentMethod\": \"COD\",\n  \"expectedTotal\": {{expectedTotal}},\n  \"expectedLines\": {{expectedLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Nhận lại đúng đơn COD ban đầu\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.equal(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(data.paymentStatus).to.equal(\"UNPAID\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 · Dùng lại khóa đặt đơn với nội dung khác",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cartId}},\n  \"version\": {{cartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"note\": \"Thay đổi sau khi đặt\",\n  \"paymentMethod\": \"COD\",\n  \"expectedTotal\": {{expectedTotal}},\n  \"expectedLines\": {{expectedLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Máy chủ từ chối nội dung đã thay đổi\", () => {",
+                  "    pm.expect(pm.response.json().code).to.equal(\"STALE_VERSION\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Lịch sử đơn của khách",
           "request": {
             "method": "GET",
@@ -666,6 +761,7 @@
                   "pm.test(\"Lịch sử có đơn vừa tạo\", () => {",
                   "    const data = pm.response.json();",
                   "    pm.expect(data.items.map(order => order.orderId)).to.include(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(data.total).to.equal(1);",
                   "});"
                 ]
               }
@@ -689,6 +785,188 @@
                   "    const data = pm.response.json();",
                   "    pm.expect(data.orderId).to.equal(Number(pm.variables.get(\"orderId\")));",
                   "    pm.expect(data.paymentMethod).to.equal(\"COD\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy phiên bản giỏ sau khi đặt đơn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts/{{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lấy phiên bản giỏ rỗng hiện tại\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.deep.equal([]);",
+                  "    pm.expect(data.version).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"cancelCartVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm món cho đơn COD sẽ hủy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/carts/items",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{itemId}},\n  \"quantity\": 1,\n  \"version\": {{cancelCartVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giỏ có món cho đơn thứ hai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].itemId).to.equal(Number(pm.variables.get(\"itemId\")));",
+                  "    pm.collectionVariables.set(\"cancelCartId\", data.cartId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem trước đơn COD sẽ hủy",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/checkout?cartId={{cancelCartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lấy các dòng và tổng tiền cho đơn thứ hai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].available).to.equal(true);",
+                  "    pm.collectionVariables.set(\"cancelCartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"cancelTotal\", data.totalAmount);",
+                  "    pm.collectionVariables.set(\"cancelLines\", JSON.stringify(data.items.map(({id, lineTotal}) => ({id, lineTotal}))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo đơn COD riêng để thử hủy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cancelCartId}},\n  \"version\": {{cancelCartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"paymentMethod\": \"COD\",\n  \"expectedTotal\": {{cancelTotal}},\n  \"expectedLines\": {{cancelLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Đơn mới đang chờ xác nhận\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.be.a(\"number\");",
+                  "    pm.expect(data.orderId).not.to.equal(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(data.orderStatus).to.equal(\"PENDING\");",
+                  "    pm.expect(data.paymentStatus).to.equal(\"UNPAID\");",
+                  "    pm.collectionVariables.set(\"cancelOrderId\", data.orderId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách hủy đơn COD đang chờ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders/{{cancelOrderId}}/cancel",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Khách thay đổi kế hoạch\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lưu đúng trạng thái và lý do hủy\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.equal(Number(pm.variables.get(\"cancelOrderId\")));",
+                  "    pm.expect(data.orderStatus).to.equal(\"CANCELLED\");",
+                  "    pm.expect(data.paymentStatus).to.equal(\"FAILED\");",
+                  "    pm.expect(data.cancelReason).to.equal(\"Khách thay đổi kế hoạch\");",
                   "});"
                 ]
               }
