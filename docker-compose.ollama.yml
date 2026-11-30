@@ -1,0 +1,32 @@
+services:
+  ollama:
+    image: &ollama-image ollama/ollama:0.40.19
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ollama-pull:
+    image: *ollama-image
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - ollama show nomic-embed-text >/dev/null 2>&1 || exec ollama pull nomic-embed-text
+
+  backend:
+    environment:
+      AI_RAG_ENABLED: "true"
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+
+volumes:
+  ollama-models:
