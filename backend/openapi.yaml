@@ -695,6 +695,67 @@ paths:
                 $ref: '#/components/schemas/ApiError'
         '415':
           description: Content-Type phải là application/json.
+  /api/customer/orders/{orderId}/review-state:
+    get:
+      operationId: getOrderReviewState
+      tags:
+        - Đánh giá đơn hàng
+      summary: Kiểm tra quyền đánh giá đơn hàng
+      description: Khách hàng (CUSTOMER) có thể đánh giá một lần cho mỗi đơn của mình. Đơn phải ở trạng thái COMPLETED
+        và PAID, đã hoàn tất trong 30 ngày qua. Quán phải đã được duyệt và do người khác sở hữu. Khách có thể gửi
+        tối đa 10 đánh giá trong 24 giờ. Nếu đã có đánh giá, API trả về đánh giá đó cùng canCreate bằng false.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: ID đơn hàng của khách đang đăng nhập.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Trạng thái đánh giá của đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReviewState'
+              examples:
+                eligible:
+                  summary: Đơn đủ điều kiện
+                  value:
+                    review: null
+                    canCreate: true
+                    reason: ''
+                expired:
+                  summary: Đã quá 30 ngày
+                  value:
+                    review: null
+                    canCreate: false
+                    reason: Bạn có thể gửi đánh giá trong 30 ngày kể từ khi hoàn tất đơn
+        '400':
+          description: BAD_REQUEST khi orderId sai định dạng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: UNAUTHENTICATED khi chưa đăng nhập hoặc SESSION_REVOKED khi phiên bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: FORBIDDEN khi tài khoản thiếu vai trò CUSTOMER.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: NOT_FOUND khi đơn không tồn tại hoặc thuộc về khách khác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     sessionCookie:
@@ -1315,3 +1376,139 @@ components:
           enum:
             - PAID
           example: PAID
+    OrderReviewState:
+      type: object
+      required:
+        - review
+        - canCreate
+        - reason
+      properties:
+        review:
+          $ref: '#/components/schemas/OrderReview'
+        canCreate:
+          type: boolean
+        reason:
+          type: string
+          description: Chuỗi rỗng khi đã có đánh giá hoặc khi được phép tạo. Các trường hợp còn lại trả lý do.
+    OrderReview:
+      type: object
+      required:
+        - reviewId
+        - restaurantId
+        - restaurantName
+        - authorName
+        - authorAvatarUrl
+        - rating
+        - content
+        - status
+        - version
+        - createdAt
+        - editedAt
+        - deletedAt
+        - editable
+        - images
+        - replyVersion
+        - replies
+      properties:
+        reviewId:
+          type: integer
+          format: int64
+        restaurantId:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        authorName:
+          type: string
+        authorAvatarUrl:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+        status:
+          type: string
+          enum:
+            - PUBLISHED
+            - HIDDEN
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          description: Ngày giờ địa phương theo ISO 8601.
+          example: '2026-11-25T09:30:00'
+        editedAt:
+          type: string
+          description: Ngày giờ địa phương theo ISO 8601.
+          example: '2026-11-25T09:30:00'
+          nullable: true
+        deletedAt:
+          type: string
+          description: Ngày giờ địa phương theo ISO 8601.
+          example: '2026-11-25T09:30:00'
+          nullable: true
+        editable:
+          type: boolean
+          description: Khách còn quyền sửa trong 7 ngày kể từ lúc gửi và đánh giá chưa bị xóa.
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewImage'
+        replyVersion:
+          type: integer
+          format: int64
+          description: Phiên bản phản hồi, kể cả khi đã xóa mềm. Bằng 0 nếu chưa từng có phản hồi.
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewReply'
+          maxItems: 1
+      nullable: true
+      description: Đánh giá của khách cho đơn này, kể cả đánh giá đã ẩn hoặc xóa mềm. Trả về null nếu khách chưa từng
+        đánh giá đơn.
+    ReviewImage:
+      type: object
+      required:
+        - imageId
+        - displayOrder
+        - url
+      properties:
+        imageId:
+          type: integer
+          format: int64
+        displayOrder:
+          type: integer
+          format: int32
+        url:
+          type: string
+          example: /api/restaurants/review-images/42
+    ReviewReply:
+      type: object
+      required:
+        - replyId
+        - content
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        replyId:
+          type: integer
+          format: int64
+        content:
+          type: string
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          description: Ngày giờ địa phương theo ISO 8601.
+          example: '2026-11-25T09:30:00'
+        updatedAt:
+          type: string
+          description: Ngày giờ địa phương theo ISO 8601.
+          example: '2026-11-25T09:30:00'
