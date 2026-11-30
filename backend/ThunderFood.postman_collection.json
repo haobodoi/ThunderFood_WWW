@@ -1,0 +1,218 @@
+{
+  "info": {
+    "name": "ThunderFood",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy toàn bộ collection theo thứ tự bằng Postman Runner hoặc Newman, bật cookie jar. Mỗi lần chạy tạo một khách thử, một đơn COD và một đánh giá cho đơn đó. Dùng CSDL demo riêng đã nạp backend/database/thunderfood_final.sql, chọn quán đang mở có món còn bán và thuộc tài khoản đối tác. baseUrl mặc định qua frontend Docker, dùng http://localhost:8080 nếu chạy Spring Boot trực tiếp. Mật khẩu mẫu của đối tác và admin lấy từ dữ liệu demo. Collection lấy lại CSRF sau mỗi lần đăng nhập."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5173",
+      "type": "string"
+    },
+    {
+      "key": "restaurantId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "partnerEmail",
+      "value": "partner@example.com",
+      "type": "string"
+    },
+    {
+      "key": "partnerPassword",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@thunderfood.vn",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "123456",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Khởi tạo khách thử mới, đăng nhập bằng form và lấy token cho phiên khách.",
+      "item": [
+        {
+          "name": "Lấy CSRF trước khi đăng ký",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo khách hàng thử cho lần chạy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"CUSTOMER\",\n  \"fullName\": \"Khách Postman\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"confirmPassword\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"customerEmail\", \"postman-\" + id + \"@example.org\");",
+                  "pm.collectionVariables.set(\"customerPassword\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"customerPhone\", \"0\" + String(Math.floor(Math.random() * 1e9)).padStart(9, \"0\"));",
+                  "[\"itemId\", \"cartId\", \"cartVersion\", \"lineId\", \"orderId\", \"reviewId\", \"reviewVersion\", \"expectedLines\", \"expectedTotal\"].forEach(key => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Tạo tài khoản khách\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập khách hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF của phiên khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xem tài khoản hiện tại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên thuộc về khách vừa đăng ký\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
