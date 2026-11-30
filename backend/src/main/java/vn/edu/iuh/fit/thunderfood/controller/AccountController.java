@@ -1,5 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.core.context.SecurityContextHolder;
 import vn.edu.iuh.fit.thunderfood.dto.AccountRequests.Password;
 import vn.edu.iuh.fit.thunderfood.dto.AccountRequests.Profile;
 import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
@@ -35,8 +37,16 @@ public class AccountController {
     @DeleteMapping("/avatar")
     public UserResponseDto clearAvatar(@AuthenticationPrincipal UserDetailsDto user) { return service.clearAvatar(user.getId()); }
 
+    /**
+     * Đổi mật khẩu (F05): kết thúc luôn phiên đang thao tác để người dùng đăng nhập lại bằng mật khẩu mới.
+     * Các phiên khác của tài khoản bị LiveAccountFilter thu hồi ở request kế tiếp vì dấu mật khẩu không còn khớp.
+     */
     @PutMapping("/password")
-    public void password(@AuthenticationPrincipal UserDetailsDto user, @Valid @RequestBody Password request) {
+    public void password(@AuthenticationPrincipal UserDetailsDto user, @Valid @RequestBody Password request,
+                         HttpServletRequest http) {
         service.changePassword(user.getId(), request);
+        var session = http.getSession(false);
+        if (session != null) session.invalidate();
+        SecurityContextHolder.clearContext();
     }
 }

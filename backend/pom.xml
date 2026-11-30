@@ -76,9 +76,16 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
         </dependency>
+        <!-- Spring AI 1.1.1 dùng Qdrant Java client 1.13.0: server Qdrant trong docker-compose.yml cố định ở v1.13.x cho tương thích (F10). -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-vector-store-qdrant</artifactId>
+        </dependency>
+        <!-- Giải mã ảnh WEBP để kiểm tra nội dung ảnh tải lên (F03); JDK chỉ đọc sẵn JPG/PNG. -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.12.0</version>
         </dependency>
     </dependencies>
 

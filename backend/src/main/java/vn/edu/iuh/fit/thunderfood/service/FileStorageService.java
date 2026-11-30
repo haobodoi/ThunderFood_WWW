@@ -10,6 +10,7 @@ import vn.edu.iuh.fit.thunderfood.enums.UploadKindEnum;
 import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 
+import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -30,6 +31,8 @@ public class FileStorageService {
 
     public FileStorageService(@Value("${app.upload-dir:uploads}") String uploadDir) {
         this.root = Paths.get(uploadDir).toAbsolutePath().normalize();
+        // Nạp plugin ImageIO trong classpath (TwelveMonkeys WebP) để kiểm tra được ảnh WEBP khi chạy từ file jar.
+        ImageIO.scanForPlugins();
         try {
             Files.createDirectories(root.resolve("public"));
             Files.createDirectories(root.resolve("private"));
@@ -51,10 +54,8 @@ public class FileStorageService {
         }
         try {
             byte[] bytes = file.getBytes();
-            String extension = detectExtension(bytes);
-            if (extension == null) {
-                throw new BusinessException("Chỉ nhận ảnh định dạng JPG, PNG hoặc WEBP");
-            }
+            // Giải mã thật nội dung ảnh: file giả hoặc hỏng bị từ chối bằng HTTP 400 (F03).
+            String extension = ImageContentValidator.validate(bytes);
             String fileName = UUID.randomUUID() + "." + extension;
             Path dir = folderOf(kind.isPrivateFile(), userId);
             Files.createDirectories(dir);
@@ -101,19 +102,5 @@ public class FileStorageService {
 
     private Path folderOf(boolean privateFile, Long userId) {
         return root.resolve(privateFile ? "private" : "public").resolve(String.valueOf(userId));
-    }
-
-    private static String detectExtension(byte[] b) {
-        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
-            return "jpg";
-        }
-        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
-            return "png";
-        }
-        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
-                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
-            return "webp";
-        }
-        return null;
     }
 }

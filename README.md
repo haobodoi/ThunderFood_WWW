@@ -86,20 +86,20 @@ Cấu hình này bật `AI_RAG_ENABLED=true`. Lần đầu, container `ollama-pu
 
 **Dùng Ollama đang chạy trên máy host.** Tải model bằng `ollama pull nomic-embed-text`, đặt `AI_RAG_ENABLED=true` trong `.env`, rồi chạy `docker compose up -d --build` với cấu hình thường. Backend mặc định truy cập `http://host.docker.internal:11434`. Trên Linux, Compose ánh xạ tên này tới `host-gateway`. Đặt `OLLAMA_HOST` của dịch vụ Ollama thành địa chỉ host mà Docker truy cập được (ví dụ IP của cầu nối Docker, cổng 11434) rồi khởi động lại Ollama. Nếu Ollama chạy trên máy khác, đặt `OLLAMA_BASE_URL` trong `.env` thành URL mà container backend kết nối được.
 
-**Trạng thái cấu hình:** nhánh hiện tại vẫn dùng image Qdrant `latest` (F10 chưa áp dụng); chưa coi RAG đã nghiệm thu tương thích client/server. Xem [cấu hình và phần còn chờ](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ). Không cần key Anthropic khi chỉ dùng trả lời dự phòng; muốn sinh câu trả lời bằng model phải đặt `ANTHROPIC_API_KEY`.
+**Trạng thái cấu hình:** Compose dùng Qdrant `v1.13.6` (F10). Việc xác minh nạp và truy vấn tài liệu RAG vẫn còn chờ. Xem [cấu hình và phần còn chờ](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ). Không cần key Anthropic khi chỉ dùng trả lời dự phòng; muốn sinh câu trả lời bằng model phải đặt `ANTHROPIC_API_KEY`.
 
 ### Bằng IntelliJ IDEA
 
 Mở **thư mục gốc của repo**, không mở riêng `backend/`. IntelliJ tự nhận backend là module Maven, dùng JDK 21 (cần có sẵn JDK 21 trên máy) và bỏ qua `node_modules/`, `target/`. Nếu chưa thấy module `thunderfood-backend`, bấm **Sync** trong cửa sổ Maven.
 
-Chạy class `ThunderFoodApplication` với JDK 21 và cấu hình DB trong `.env`/biến môi trường. Repo có Run Configuration **Backend (DB Docker)** (ghi đè URL cổng 3307 và mật khẩu demo `123456`) và **Frontend** (Vite ở cổng 5173, cần `npm ci` trong `frontend/` trước). Nếu DB Docker đã đổi mật khẩu, sửa giá trị ghi đè trong Run Configuration. Backend cần cổng 8080 còn trống. Nếu stack Docker đang chạy thì container `frontend` đang giữ cổng 5173, nên dừng nó trước khi chạy Frontend: `docker compose stop frontend backend`.
+Chạy class `ThunderFoodApplication` với JDK 21 và cấu hình DB trong `.env`/biến môi trường. Repo có Run Configuration **Backend (DB Docker)** (dùng MariaDB Docker ở cổng 3307 và mật khẩu demo `123456`. Nếu DB Docker dùng mật khẩu khác, cập nhật biến `DB_PASSWORD` trong cấu hình chạy) và **Frontend** (Vite ở cổng 5173, cần `npm ci` trong `frontend/` trước). Backend cần cổng 8080 còn trống. Nếu stack Docker đang chạy thì container `frontend` đang giữ cổng 5173, nên dừng nó trước khi chạy Frontend: `docker compose stop frontend backend`.
 
 ### Chạy thủ công
 
 **Yêu cầu:** JDK 21, Maven (hoặc IntelliJ), Node.js 18+, MariaDB 10.6+.
 
 1. **Cài mới.** Chạy `backend/database/thunderfood_final.sql` trong HeidiSQL, DBeaver hoặc MariaDB CLI, dừng ngay khi có lỗi. Nếu `thunderfood` đã tồn tại, áp dụng các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**. V7 không có cơ chế chạy lại an toàn, chỉ chạy khi chưa áp dụng. Xem [migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có).
-2. **Backend:** cấu hình `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo MariaDB đang dùng, rồi chạy `ThunderFoodApplication`. Với DB Docker mẫu ở 3307, chọn cấu hình **Backend (DB Docker)**.
+2. **Backend:** sao chép `.env.example` thành `.env` ở thư mục gốc (`cp .env.example .env`), sửa `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo MariaDB đang dùng, rồi chạy `ThunderFoodApplication`. `application.properties` không chứa mật khẩu mặc định nên không cần sửa source theo máy cá nhân. Với DB Docker mẫu ở 3307, chọn cấu hình **Backend (DB Docker)**.
    Ảnh tải lên được lưu trong thư mục `uploads/`, nằm trong thư mục làm việc của backend.
 3. **Frontend:**
    ```bash
@@ -108,6 +108,12 @@ Chạy class `ThunderFoodApplication` với JDK 21 và cấu hình DB trong `.en
    npm run dev
    ```
 4. Mở **http://localhost:5173**. Vite chuyển tiếp `/api` và `/uploads` sang cổng 8080.
+
+### Trợ lý AI và RAG (tùy chọn)
+
+- Đặt `ANTHROPIC_API_KEY` trong `.env` để trợ lý trả lời bằng Claude. Không có key, trợ lý vẫn trả lời nhanh từ dữ liệu ThunderFood và tài liệu chính sách.
+- RAG mặc định tắt (`AI_RAG_ENABLED=false`). Để bật: chạy `docker compose up -d qdrant`, chạy Ollama với model `nomic-embed-text` (`ollama pull nomic-embed-text`), đặt `AI_RAG_ENABLED=true` rồi khởi động lại backend. Backend tự tạo bộ sưu tập và nạp lại tài liệu trong `backend/src/main/resources/documents`.
+- Qdrant cố định ở `qdrant/qdrant:v1.13.6` vì Spring AI 1.1.1 dùng Qdrant Java client 1.13.0. Khi nâng Spring AI, kiểm tra phiên bản client mới rồi đổi tag image cùng nhánh. Không trỏ server cũ hơn vào volume do server mới hơn tạo ra; compose dùng volume riêng `qdrant-data-v1-13`, volume `qdrant-data` cũ có thể xóa bằng `docker volume rm thunderfood_qdrant-data` khi không còn cần.
 
 ## Tài khoản demo (mật khẩu `123456`)
 

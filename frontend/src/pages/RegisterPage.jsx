@@ -6,6 +6,7 @@ import { ROLES } from '../utils/roleUtils.js';
 import TextField from '../components/TextField.jsx';
 import Alert from '../components/Alert.jsx';
 import Icon from '../components/Icon.jsx';
+import { validatePassword } from '../utils/passwordRules.js';
 
 const PHONE_REGEX = /^0\d{9}$/;
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -48,8 +49,8 @@ function validate(form) {
   if (!phone) errors.phone = 'Vui lòng nhập số điện thoại';
   else if (!PHONE_REGEX.test(phone)) errors.phone = 'Số điện thoại gồm 10 chữ số và bắt đầu bằng 0';
 
-  if (!form.password) errors.password = 'Vui lòng nhập mật khẩu';
-  else if (form.password.length < 6 || form.password.length > 64) errors.password = 'Mật khẩu phải từ 6 đến 64 ký tự';
+  const passwordError = validatePassword(form.password);
+  if (passwordError) errors.password = passwordError;
 
   if (!form.confirmPassword) errors.confirmPassword = 'Vui lòng nhập lại mật khẩu';
   else if (form.confirmPassword !== form.password) errors.confirmPassword = 'Mật khẩu nhập lại không khớp';

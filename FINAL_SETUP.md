@@ -51,7 +51,7 @@ Biến môi trường của hệ điều hành được ưu tiên hơn `.env`; c
 
 **F09a còn chờ ở nhánh hiện tại:** `application.properties` vẫn có fallback mật khẩu DB theo máy cá nhân. Luôn đặt `DB_PASSWORD`/`SPRING_DATASOURCE_PASSWORD` rõ ràng; không dựa vào fallback đó. Sau khi QAnh sửa, cập nhật mục này theo cấu hình đã merge.
 
-**F10 còn chờ ở nhánh hiện tại:** Compose vẫn dùng `qdrant/qdrant:latest`; đã ghi nhận cảnh báo client `1.13.0` lệch server `1.20.0`. Chưa xác nhận RAG tương thích trên cặp phiên bản này. Cần merge cặp phiên bản đã chốt và xác minh nạp/truy vấn tài liệu trên môi trường riêng; không chỉ tắt cảnh báo và không hạ phiên bản trực tiếp trên volume đang dùng. Cách chạy Ollama host hoặc trong Docker nằm ở [README](README.md#tra-cứu-chính-sách-bằng-vector-rag).
+**F10:** Compose dùng `qdrant/qdrant:v1.13.6` với volume riêng. Cần xác minh nạp và truy vấn tài liệu RAG trên môi trường riêng. Cách chạy Ollama host hoặc trong Docker nằm ở [README](README.md#tra-cứu-chính-sách-bằng-vector-rag).
 
 ## Tài khoản demo của bản FINAL
 

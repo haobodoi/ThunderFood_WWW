@@ -33,23 +33,26 @@ services:
       start_period: 30s
 
   qdrant:
-    image: qdrant/qdrant:latest
+    # Cố định phiên bản: Spring AI 1.1.1 dùng Qdrant Java client 1.13.0, client chỉ tương thích server cùng nhánh 1.13 (F10).
+    # Dùng volume mới qdrant-data-v1-13: không mở dữ liệu do server mới hơn (bản latest cũ) tạo ra bằng server cũ hơn.
+    # Bộ sưu tập chính sách được nạp lại từ backend/src/main/resources/documents mỗi lần backend khởi động với AI_RAG_ENABLED=true.
+    image: qdrant/qdrant:v1.13.6
     ports:
       - "127.0.0.1:${QDRANT_PORT:-6334}:6334"
     volumes:
-      - qdrant-data:/qdrant/storage
+      - qdrant-data-v1-13:/qdrant/storage
 
   backend:
     build: ./backend
     environment:
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_RAG_ENABLED: ${AI_RAG_ENABLED:-false}
       SPRING_AI_OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       QDRANT_HOST: qdrant
-      SPRING_DATASOURCE_URL: jdbc:mariadb://db:3306/thunderfood
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-123456}
+      # Cùng tên biến với cách chạy thủ công (DB_URL, DB_USERNAME, DB_PASSWORD); trong Docker backend nối tới service db.
+      DB_URL: jdbc:mariadb://db:3306/thunderfood
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-123456}
       APP_UPLOAD_DIR: /app/uploads
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
       SEPAY_BANK_ACCOUNTS: ${SEPAY_BANK_ACCOUNTS:-}
@@ -81,4 +84,4 @@ services:
 volumes:
   db-data:
   uploads:
-  qdrant-data:
+  qdrant-data-v1-13:

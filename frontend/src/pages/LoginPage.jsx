@@ -13,7 +13,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionNotice } = useAuth();
   const location = useLocation();
   const registered = location.state?.registered;
   const registeredAs = location.state?.accountType;
@@ -68,6 +68,7 @@ export default function LoginPage() {
               : 'Hãy đăng nhập để khám phá thực đơn.'}
           </Alert>
         )}
+        {sessionNotice && !serverError && <Alert type={sessionNotice.type} title={sessionNotice.title}>{sessionNotice.text}</Alert>}
         {serverError && <Alert type="error">{serverError}</Alert>}
 
         <form className="form" onSubmit={handleSubmit} noValidate>
