@@ -2,17 +2,17 @@
 
 Backend dùng **Spring Boot 3.5.6 (Java 21) + Spring Security + Spring Data JPA + MariaDB**, frontend dùng **React 18 + Vite**.
 
-**Bản cài mới đầy đủ** gộp schema, migration V5–V6 và dữ liệu mẫu lớn (20.001 đơn / 60.002 dòng món). Chỉ cần import [thunderfood_final.sql](backend/database/thunderfood_final.sql). Xem hướng dẫn và tài khoản trong [FINAL_SETUP.md](FINAL_SETUP.md). Thống kê đối tác ở `/partner/statistics` hỗ trợ lọc quán, khoảng ngày và CSV.
+**Bản cài mới đầy đủ** gộp schema v4, migration V5–V8 và dữ liệu mẫu lớn (20.001 đơn / 60.002 dòng món). Chỉ cần import [thunderfood_final.sql](backend/database/thunderfood_final.sql) trên database mới. Database hiện có chỉ áp dụng các migration còn thiếu theo thứ tự, không import lại FINAL. Xem hướng dẫn và tài khoản trong [FINAL_SETUP.md](FINAL_SETUP.md). Thống kê đối tác ở `/partner/statistics` hỗ trợ lọc quán, khoảng ngày và CSV.
 
 Đã có:
-- **Tài khoản:** đăng ký, đăng nhập (email hoặc số điện thoại), đăng xuất, phân quyền theo 3 vai trò.
+- **Tài khoản:** đăng ký, đăng nhập (email hoặc số điện thoại), đăng xuất; bốn vai trò CUSTOMER, RESTAURANT_PARTNER, ADMIN và STAFF. Đăng ký công khai chỉ tạo khách hàng hoặc đối tác; ADMIN tạo tài khoản nội bộ ADMIN/STAFF.
 - **Đăng ký quán cho đối tác:** quy trình 5 bước giống ShopeeFood, lưu nháp theo từng bước.
 - **Duyệt quán cho Admin:** duyệt hoặc từ chối hồ sơ kèm lý do.
 
 ```
 ThunderFood/
 ├── backend/                               # Spring Boot REST API – cổng 8080
-│   ├── database/thunderfood_mariadb.sql   # Tạo CSDL + dữ liệu mẫu (mật khẩu demo: 123456)
+│   ├── database/thunderfood_final.sql     # Cài mới: schema v4 + V5–V8 + dữ liệu demo
 │   └── src/main/java/vn/edu/iuh/fit/thunderfood/
 │       ├── config/       SecurityConfig, WebConfig (phục vụ ảnh công khai /uploads/public/**)
 │       ├── controller/   AuthController, PartnerRestaurantController, AdminRestaurantController,
@@ -51,6 +51,8 @@ ThunderFood/
 
 Chỉ cần Docker, không cần cài JDK, Node hay MariaDB:
 
+Trên bản clone mới, sao chép `.env.example` thành `.env` rồi chỉnh cấu hình. PowerShell: `Copy-Item .env.example .env` (chỉ chạy khi chưa có `.env`). Mật khẩu `123456` trong file mẫu chỉ dành cho dữ liệu demo. Backend và Compose cùng đọc `.env`; không bọc giá trị trong dấu nháy và không commit file này.
+
 ```bash
 docker compose up -d --build     # mở http://localhost:5173
 docker compose logs -f backend   # xem log
@@ -59,7 +61,9 @@ docker compose down              # dừng, giữ dữ liệu
 
 MariaDB mở ở `127.0.0.1:3307` (`root` / `123456`) để xem bằng HeidiSQL/DBeaver. Đổi cổng hoặc mật khẩu bằng biến `WEB_PORT`, `DB_PORT`, `DB_PASSWORD`. Sau khi sửa code, chạy lại lệnh `up -d --build`.
 
-Giỏ hàng và đặt hàng tuân theo giờ mở cửa thật của quán (giờ Việt Nam). Nếu test ngoài giờ, mở cửa cả ngày cho mọi quán:
+Volume DB mới tự nạp **một file FINAL**; volume đã có dữ liệu không tự chạy migration. Xem [hướng dẫn nâng cấp](ADMIN_HANDOVER.md#migration-trên-database-hiện-có). Đổi `DB_PASSWORD` trong `.env` không tự đổi mật khẩu tài khoản MariaDB trong volume đã tồn tại; cần dùng mật khẩu hiện có hoặc đổi bằng MariaDB trước. `docker compose down` giữ dữ liệu; không dùng `down -v` để nâng cấp.
+
+Giỏ hàng và đặt hàng tuân theo giờ mở cửa thật của quán (giờ Việt Nam). Bản FINAL đã đặt lịch demo mở cả ngày. Chỉ trên DB demo riêng, nếu cần mở cửa cả ngày cho mọi quán:
 
 ```bash
 docker compose exec db mariadb -uroot -p123456 thunderfood -e "UPDATE restaurant_opening_hours SET open_time='00:00:00', close_time='23:59:59'"
@@ -82,23 +86,25 @@ Cấu hình này bật `AI_RAG_ENABLED=true`. Lần đầu, container `ollama-pu
 
 **Dùng Ollama đang chạy trên máy host.** Tải model bằng `ollama pull nomic-embed-text`, đặt `AI_RAG_ENABLED=true` trong `.env`, rồi chạy `docker compose up -d --build` với cấu hình thường. Backend mặc định truy cập `http://host.docker.internal:11434`. Trên Linux, Compose ánh xạ tên này tới `host-gateway`. Đặt `OLLAMA_HOST` của dịch vụ Ollama thành địa chỉ host mà Docker truy cập được (ví dụ IP của cầu nối Docker, cổng 11434) rồi khởi động lại Ollama. Nếu Ollama chạy trên máy khác, đặt `OLLAMA_BASE_URL` trong `.env` thành URL mà container backend kết nối được.
 
+**Trạng thái cấu hình:** nhánh hiện tại vẫn dùng image Qdrant `latest` (F10 chưa áp dụng); chưa coi RAG đã nghiệm thu tương thích client/server. Xem [cấu hình và phần còn chờ](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ). Không cần key Anthropic khi chỉ dùng trả lời dự phòng; muốn sinh câu trả lời bằng model phải đặt `ANTHROPIC_API_KEY`.
+
 ### Bằng IntelliJ IDEA
 
 Mở **thư mục gốc của repo**, không mở riêng `backend/`. IntelliJ tự nhận backend là module Maven, dùng JDK 21 (cần có sẵn JDK 21 trên máy) và bỏ qua `node_modules/`, `target/`. Nếu chưa thấy module `thunderfood-backend`, bấm **Sync** trong cửa sổ Maven.
 
-Thanh Run có sẵn: **Backend** (dùng DB trong `application.properties`), **Backend (DB Docker)** (dùng DB của `docker compose up -d db` ở cổng 3307) và **Frontend** (Vite ở cổng 5173, cần `npm install` trong `frontend/` trước). Backend cần cổng 8080 còn trống. Nếu stack Docker đang chạy thì container `frontend` đang giữ cổng 5173, nên dừng nó trước khi chạy Frontend: `docker compose stop frontend backend`.
+Chạy class `ThunderFoodApplication` với JDK 21 và cấu hình DB trong `.env`/biến môi trường. Repo có Run Configuration **Backend (DB Docker)** (ghi đè URL cổng 3307 và mật khẩu demo `123456`) và **Frontend** (Vite ở cổng 5173, cần `npm ci` trong `frontend/` trước). Nếu DB Docker đã đổi mật khẩu, sửa giá trị ghi đè trong Run Configuration. Backend cần cổng 8080 còn trống. Nếu stack Docker đang chạy thì container `frontend` đang giữ cổng 5173, nên dừng nó trước khi chạy Frontend: `docker compose stop frontend backend`.
 
 ### Chạy thủ công
 
 **Yêu cầu:** JDK 21, Maven (hoặc IntelliJ), Node.js 18+, MariaDB 10.6+.
 
-1. **Cài mới.** Chạy `backend/database/thunderfood_final.sql` trong HeidiSQL, DBeaver hoặc MariaDB CLI. Nếu `thunderfood` đã tồn tại, áp dụng các migration còn thiếu theo thứ tự V5 rồi V6.
+1. **Cài mới.** Chạy `backend/database/thunderfood_final.sql` trong HeidiSQL, DBeaver hoặc MariaDB CLI, dừng ngay khi có lỗi. Nếu `thunderfood` đã tồn tại, áp dụng các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**. V7 không có cơ chế chạy lại an toàn, chỉ chạy khi chưa áp dụng. Xem [migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có).
 2. **Backend:** cấu hình `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo MariaDB đang dùng, rồi chạy `ThunderFoodApplication`. Với DB Docker mẫu ở 3307, chọn cấu hình **Backend (DB Docker)**.
    Ảnh tải lên được lưu trong thư mục `uploads/`, nằm trong thư mục làm việc của backend.
 3. **Frontend:**
    ```bash
    cd frontend
-   npm install
+   npm ci
    npm run dev
    ```
 4. Mở **http://localhost:5173**. Vite chuyển tiếp `/api` và `/uploads` sang cổng 8080.
@@ -108,7 +114,10 @@ Thanh Run có sẵn: **Backend** (dùng DB trong `application.properties`), **Ba
 | Email | Vai trò | Dữ liệu mẫu |
 |---|---|---|
 | admin@thunderfood.vn | ADMIN | Có 1 hồ sơ quán đang chờ duyệt |
-| partner@example.com | RESTAURANT_PARTNER | 1 quán đã duyệt + 1 hồ sơ nháp |
+| staff@thunderfood.vn | STAFF | Vận hành đơn/thực đơn và xem thống kê; không quản lý tài khoản hoặc duyệt hồ sơ |
+| partner@example.com | RESTAURANT_PARTNER | Nhiều quán đã duyệt, dữ liệu thống kê và hồ sơ nháp |
+| partner.demo@example.com | RESTAURANT_PARTNER | Sở hữu quán 5 và 9, dữ liệu tách biệt với đối tác Bình |
+| partner.empty@example.com | RESTAURANT_PARTNER | Chưa có quán/đơn, dùng cho trạng thái rỗng |
 | partner.pending@example.com | RESTAURANT_PARTNER | 1 hồ sơ đang chờ duyệt |
 | customer@example.com | CUSTOMER | |
 | customer.locked@example.com | CUSTOMER | Bị khóa, báo lỗi kèm lý do |
@@ -125,7 +134,7 @@ Thanh Run có sẵn: **Backend** (dùng DB trong `application.properties`), **Ba
      - Đăng ký dưới danh nghĩa Cá nhân, Hộ kinh doanh hoặc Doanh nghiệp. Hộ kinh doanh/Doanh nghiệp phải nhập thêm tên, mã số thuế và ảnh giấy phép.
      - Họ tên, email, số điện thoại.
      - CMND/CCCD/Hộ chiếu: số, ngày cấp, nơi cấp, ảnh mặt trước và mặt sau.
-   - **Bước 3 – Ngân hàng:** ngân hàng, chi nhánh, số tài khoản, chủ tài khoản. Tên chủ tài khoản phải trùng với tên người đại diện (so sánh không dấu, không phân biệt hoa thường).
+   - **Bước 3 – Ngân hàng:** ngân hàng, chi nhánh, số tài khoản, chủ tài khoản. Cá nhân dùng tên người đại diện; hộ kinh doanh/doanh nghiệp dùng tên người đại diện hoặc tên đơn vị (so sánh không dấu, không phân biệt hoa thường).
    - **Bước 4 – Chi tiết:**
      - Giờ mở cửa theo từng thứ, có công tắc bật/tắt và tối đa 3 khung giờ mỗi ngày.
      - Ảnh đại diện và ảnh mặt tiền (tối đa 1MB).
@@ -145,7 +154,7 @@ Trạng thái quán: `DRAFT` (đang soạn) → `PENDING` (chờ duyệt) → `A
 
 ## API
 
-Swagger UI hiển thị 14 thao tác về đơn hàng, thanh toán và đánh giá. Hai stack có thể mở Swagger UI cùng lúc và đọc chung [đặc tả OpenAPI](backend/openapi.yaml).
+Swagger UI đọc chung [đặc tả OpenAPI](backend/openapi.yaml): đơn hàng/thanh toán, nhà hàng và hồ sơ đối tác, quản trị và thống kê. Phần quản trị mô tả quyền ADMIN/STAFF, CSRF, trạng thái đơn cũ, kiểm duyệt và CSV; thống kê đối tác lấy phạm vi chủ quán từ phiên đăng nhập. Hai stack có thể mở Swagger UI cùng lúc.
 
 | Stack | Lệnh chạy riêng Swagger UI từ thư mục gốc | Địa chỉ |
 |---|---|---|
