@@ -1340,6 +1340,172 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Admin",
+      "description": "Đăng nhập quản trị viên, xem người dùng và hàng đợi báo cáo. Đăng xuất để kiểm tra truy cập khi hết phiên.",
+      "item": [
+        {
+          "name": "Đăng nhập quản trị viên",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{adminEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"ADMIN\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"adminEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy CSRF của phiên quản trị",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm khách thử vừa tạo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users?q={{customerEmail}}&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Quản trị viên tìm thấy khách thử\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items.map(user => user.email)).to.include(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách báo cáo đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/review-reports?page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Hàng đợi báo cáo có phân trang\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.total).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng xuất",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 · Xem giỏ sau khi đăng xuất",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/carts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Phản hồi lỗi UNAUTHENTICATED\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"UNAUTHENTICATED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
