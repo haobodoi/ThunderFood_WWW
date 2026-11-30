@@ -985,6 +985,361 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Review",
+      "description": "Đăng nhập lại khách đã đặt món. Kiểm tra điều kiện đánh giá rồi tạo, sửa và xóa đánh giá của chính đơn thử.",
+      "item": [
+        {
+          "name": "Trở lại tài khoản khách đặt đơn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customerEmail}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customerPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phiên đăng nhập đúng vai trò\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.authenticated).to.equal(true);",
+                  "    pm.expect(data.user.role).to.equal(\"CUSTOMER\");",
+                  "    pm.expect(data.user.email).to.equal(pm.variables.get(\"customerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy lại CSRF của khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhận token CSRF dùng cho lần ghi kế tiếp\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.headerName).to.equal(\"X-XSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đơn đủ điều kiện đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/reviews/eligibility?restaurantId={{restaurantId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đơn vừa giao xuất hiện trong danh sách\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orders.map(order => order.orderId)).to.include(Number(pm.variables.get(\"orderId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái trước khi viết",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Khách được đánh giá đơn này\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.canCreate).to.equal(true);",
+                  "    pm.expect(data.review).to.equal(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đơn chưa có bài đánh giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi đánh giá cho đơn đã giao",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/reviews",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"rating\": 5,\n  \"content\": \"Món ngon và giao hàng đúng giờ.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lưu mã đánh giá mới\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"reviewId\", data.reviewId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 · Đánh giá trùng đơn hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/reviews",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"rating\": 5,\n  \"content\": \"Món ngon và giao hàng đúng giờ.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Phản hồi lỗi BUSINESS_RULE\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.code).to.equal(\"BUSINESS_RULE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc lại đánh giá và phiên bản",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đọc số sao và phiên bản đánh giá\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.equal(Number(pm.variables.get(\"reviewId\")));",
+                  "    pm.expect(data.rating).to.equal(5);",
+                  "    pm.expect(data.editable).to.equal(true);",
+                  "    pm.collectionVariables.set(\"reviewVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chỉnh sửa đánh giá",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/customer/reviews/{{reviewId}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"content\": \"Món ngon, mong quán thêm rau.\",\n  \"version\": {{reviewVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra nội dung sau khi sửa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đọc số sao và phiên bản đánh giá\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.reviewId).to.equal(Number(pm.variables.get(\"reviewId\")));",
+                  "    pm.expect(data.rating).to.equal(4);",
+                  "    pm.expect(data.editable).to.equal(true);",
+                  "    pm.collectionVariables.set(\"reviewVersion\", data.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa đánh giá của khách",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/customer/reviews/{{reviewId}}?version={{reviewVersion}}",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trạng thái sau khi xóa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}/review-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đánh giá đã xóa mềm và đơn không thể đánh giá lần hai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.canCreate).to.equal(false);",
+                  "    pm.expect(data.review.deletedAt).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
