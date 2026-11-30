@@ -4072,6 +4072,404 @@ paths:
           minimum: 0
           maximum: 10000
           default: 0
+  /api/admin/restaurants:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminRestaurantRegistrations
+      summary: Liệt kê hồ sơ đăng ký quán
+      description: 'Yêu cầu vai trò ADMIN. '
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantSummary'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - LOCKED
+  /api/admin/restaurants/{id}:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminRestaurantRegistration
+      summary: Xem đầy đủ hồ sơ quán
+      description: 'Yêu cầu vai trò ADMIN. '
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+  /api/admin/review-reports:
+    get:
+      tags:
+      - ADMIN
+      operationId: adminReviewReports
+      summary: Liệt kê báo cáo đánh giá và lịch sử kiểm duyệt
+      description: Yêu cầu vai trò ADMIN. Chỉ ADMIN được đọc thông tin báo cáo, nội dung đánh giá và lịch sử kiểm
+        duyệt. Trang 10 dòng, báo cáo chưa xử lý trước.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewReportsPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+  /api/admin/reviews/{id}/visibility:
+    patch:
+      tags:
+      - ADMIN
+      operationId: adminModerateReview
+      summary: Ẩn/khôi phục đánh giá có lý do
+      description: Yêu cầu vai trò ADMIN. Đánh giá ẩn không tính điểm và ảnh công khai bị chặn; lưu lịch sử và nhật
+        ký. Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminModerateReview'
+  /api/admin/review-reports/{id}:
+    patch:
+      tags:
+      - ADMIN
+      operationId: adminResolveReviewReport
+      summary: Cập nhật kết quả xử lý báo cáo đánh giá
+      description: Yêu cầu vai trò ADMIN. Xử lý báo cáo không tự động ẩn đánh giá; dùng endpoint visibility để kiểm
+        duyệt. Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminResolveReviewReport'
+  /api/admin/restaurants/{id}/approve:
+    post:
+      tags:
+      - ADMIN
+      operationId: adminRestaurantApprove
+      summary: Duyệt hồ sơ đăng ký quán
+      description: Yêu cầu vai trò ADMIN. Chỉ hồ sơ PENDING được duyệt/từ chối; khóa dữ liệu và ghi nhật ký người
+        thực hiện.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+  /api/admin/restaurants/{id}/reject:
+    post:
+      tags:
+      - ADMIN
+      operationId: adminRestaurantReject
+      summary: Từ chối hồ sơ đăng ký quán
+      description: Yêu cầu vai trò ADMIN. Chỉ hồ sơ PENDING được duyệt/từ chối; khóa dữ liệu và ghi nhật ký người
+        thực hiện. Thao tác ghi yêu cầu header CSRF của phiên hiện tại.
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: Dữ liệu/bộ lọc không hợp lệ hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ quyền hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy dữ liệu hoặc dữ liệu không thuộc quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: STALE_VERSION khi trạng thái/version đã đổi, hoặc CONFLICT do ràng buộc DB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      security:
+      - sessionCookie: []
+        csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRejectRestaurant'
 components:
   securitySchemes:
     sessionCookie:
@@ -5744,3 +6142,152 @@ components:
           type: integer
           format: int64
       description: Không chứa passwordHash. Trường chi tiết bổ sung địa chỉ, lý do khóa và số đơn.
+    AdminRejectRestaurant:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    AdminModerateReview:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - status
+      - reason
+      - version
+    AdminResolveReviewReport:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - RESOLVED
+          - REJECTED
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - status
+      - note
+    AdminReviewReport:
+      type: object
+      properties:
+        reportId:
+          type: integer
+          format: int64
+        reviewId:
+          type: integer
+          format: int64
+        reporterId:
+          type: integer
+          format: int64
+        reviewVersion:
+          type: integer
+          format: int64
+        reasonCode:
+          type: string
+          enum:
+          - SPAM
+          - ABUSE
+          - PERSONAL_DATA
+          - IRRELEVANT
+          - OTHER
+        reason:
+          type: string
+        status:
+          type: string
+          enum:
+          - OPEN
+          - PROCESSING
+          - RESOLVED
+          - REJECTED
+        handledBy:
+          type: integer
+          format: int64
+          nullable: true
+        resolutionNote:
+          type: string
+          nullable: true
+        reviewContent:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewStatus:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        restaurantName:
+          type: string
+        handledAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              fromStatus:
+                type: string
+                enum:
+                - PUBLISHED
+                - HIDDEN
+              toStatus:
+                type: string
+                enum:
+                - PUBLISHED
+                - HIDDEN
+              reason:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+    AdminReviewReportsPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReviewReport'
+        page:
+          type: integer
+        total:
+          type: integer
+          format: int64
+      description: Trang 10 dòng; ưu tiên báo cáo chưa xử lý.
+      required:
+      - items
+      - page
+      - total
