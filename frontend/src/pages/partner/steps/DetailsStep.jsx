@@ -114,6 +114,7 @@ export default function DetailsStep({ registration, options, onSaved, onBack, ap
       <FormRow label="Mô tả quán" htmlFor="description" error={errors.description}>
         <textarea
           id="description"
+          name="description"
           className="field__input field__textarea"
           rows={4}
           maxLength={1000}
