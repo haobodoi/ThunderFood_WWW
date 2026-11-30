@@ -574,6 +574,128 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Order",
+      "description": "Xem trước rồi tạo đơn COD từ giỏ vừa kiểm tra. Giá, phiên bản và giá trị từng dòng lấy từ máy chủ.",
+      "item": [
+        {
+          "name": "Xem trước thanh toán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/checkout?cartId={{cartId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lấy dòng món và tổng thanh toán hiện tại\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(data.items[0].available).to.equal(true);",
+                  "    pm.expect(data.totalAmount).to.equal(data.subtotal + data.deliveryFee);",
+                  "    pm.collectionVariables.set(\"cartVersion\", data.version);",
+                  "    pm.collectionVariables.set(\"expectedTotal\", data.totalAmount);",
+                  "    pm.collectionVariables.set(\"expectedLines\", JSON.stringify(data.items.map(({id, lineTotal}) => ({id, lineTotal}))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đặt đơn thanh toán khi nhận hàng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/customer/orders",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": {{cartId}},\n  \"version\": {{cartVersion}},\n  \"recipientName\": \"Khách Postman\",\n  \"recipientPhone\": \"{{customerPhone}}\",\n  \"deliveryAddress\": \"12 Nguyễn Văn Bảo, Gò Vấp\",\n  \"paymentMethod\": \"COD\",\n  \"expectedTotal\": {{expectedTotal}},\n  \"expectedLines\": {{expectedLines}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Đơn COD tạo thành công\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.be.a(\"number\");",
+                  "    pm.expect(data.orderStatus).to.equal(\"PENDING\");",
+                  "    pm.expect(data.totalAmount).to.equal(Number(pm.variables.get(\"expectedTotal\")));",
+                  "    pm.collectionVariables.set(\"orderId\", data.orderId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử đơn của khách",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders?group=ALL&page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lịch sử có đơn vừa tạo\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items.map(order => order.orderId)).to.include(Number(pm.variables.get(\"orderId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết đơn vừa đặt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/customer/orders/{{orderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đúng mã đơn và hình thức thanh toán\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orderId).to.equal(Number(pm.variables.get(\"orderId\")));",
+                  "    pm.expect(data.paymentMethod).to.equal(\"COD\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
