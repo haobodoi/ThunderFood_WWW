@@ -17,7 +17,329 @@ servers:
     description: Qua proxy của frontend
 security:
   - sessionCookie: []
-paths: {}
+paths:
+  /api/customer/orders/events:
+    get:
+      tags:
+        - Đơn hàng của khách
+      operationId: customerOrderEvents
+      summary: Theo dõi thay đổi đơn hàng
+      description: Yêu cầu vai trò CUSTOMER. Luồng SSE phát sự kiện order sau khi lưu thay đổi cho đơn của khách
+        đang đăng nhập. Trường data chứa orderId và created. Khi created là true, đây là đơn vừa tạo. Kết nối nhận
+        comment ping khoảng 25 giây một lần và hết hạn sau 5 phút.
+      responses:
+        '200':
+          description: Luồng sự kiện đã mở.
+          headers:
+            X-Accel-Buffering:
+              schema:
+                type: string
+                enum:
+                  - 'no'
+              description: Tắt bộ đệm phản hồi tại proxy.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |+
+                :connected
+
+                event:order
+                data:{"orderId":17,"created":true}
+
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Tài khoản đã mở đủ 5 kết nối. Phản hồi rỗng.
+  /api/customer/orders/checkout:
+    get:
+      tags:
+        - Đơn hàng của khách
+      operationId: previewCustomerCheckout
+      summary: Xem trước đơn hàng
+      description: Yêu cầu vai trò CUSTOMER. Trả về từng dòng của giỏ kèm cờ available. Tạm tính chỉ cộng các dòng
+        khả dụng. Tổng thanh toán gồm cả phí giao hàng.
+      parameters:
+        - name: cartId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID giỏ thuộc khách đang đăng nhập.
+      responses:
+        '200':
+          description: Chi phí và các món trong giỏ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutPreview'
+        '400':
+          description: Thiếu cartId hoặc tham số sai kiểu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy giỏ của khách hoặc quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/customer/orders:
+    post:
+      tags:
+        - Đơn hàng của khách
+      operationId: createCustomerOrder
+      summary: Đặt món từ giỏ hàng
+      description: Yêu cầu vai trò CUSTOMER. Máy chủ tính lại giá, tạo đơn PENDING/UNPAID rồi gỡ các dòng vừa đặt
+        khỏi giỏ. Khi cùng khách gửi lại cùng Idempotency-Key và cùng nội dung, máy chủ trả về đơn đã tạo với trạng
+        thái hiện tại.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: UUID cho một lần đặt. Giữ nguyên khóa và nội dung khi gửi lại.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+            example:
+              cartId: 12
+              version: 3
+              recipientName: Nguyễn An
+              recipientPhone: 0901234567
+              deliveryAddress: 12 Nguyễn Văn Bảo, Gò Vấp
+              paymentMethod: COD
+              expectedTotal: 55000
+              expectedLines:
+                - id: 41
+                  lineTotal: 40000
+      responses:
+        '201':
+          description: Chi tiết đơn được tạo hoặc được tìm lại theo Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+        '400':
+          description: Sai dữ liệu, giỏ hết món khả dụng, giá hoặc phí đã đổi, expectedLines không khớp hoặc quán
+            chưa hỗ trợ VietQR cho đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy giỏ của khách hoặc quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Phiên bản giỏ đã cũ, cùng Idempotency-Key được dùng với nội dung khác hoặc dữ liệu ghi bị
+            xung đột.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    get:
+      tags:
+        - Đơn hàng của khách
+      operationId: listCustomerOrders
+      summary: Liệt kê đơn của khách
+      description: Yêu cầu vai trò CUSTOMER. Sắp xếp theo thời gian tạo giảm dần rồi theo ID giảm dần. PROCESSING
+        gồm PENDING, CONFIRMED, PREPARING và DELIVERING. CLOSED gồm CANCELLED và REJECTED.
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ALL
+              - PROCESSING
+              - COMPLETED
+              - CLOSED
+            default: ALL
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 10000
+            default: 0
+          description: Chỉ số trang, bắt đầu từ 0. Mỗi trang chứa tối đa 10 đơn.
+      responses:
+        '200':
+          description: Trang đơn của khách.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrdersPage'
+        '400':
+          description: Nhóm hoặc số trang không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/customer/orders/{id}:
+    get:
+      tags:
+        - Đơn hàng của khách
+      operationId: getCustomerOrder
+      summary: Xem chi tiết đơn của khách
+      description: Yêu cầu vai trò CUSTOMER. Trả về các món, thông tin giao hàng và QR nếu có.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID đơn hàng.
+      responses:
+        '200':
+          description: Chi tiết đơn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+        '400':
+          description: ID đơn sai định dạng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy đơn thuộc tài khoản đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/customer/orders/{id}/cancel:
+    post:
+      tags:
+        - Đơn hàng của khách
+      operationId: cancelCustomerOrder
+      summary: Hủy đơn đang chờ xác nhận
+      description: Yêu cầu vai trò CUSTOMER. Khách có thể hủy khi đơn ở PENDING và thanh toán ở UNPAID. Đơn chuyển
+        sang CANCELLED, thanh toán chuyển sang FAILED.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID đơn hàng.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Chi tiết đơn sau khi hủy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+        '400':
+          description: Lý do, ID hoặc trạng thái đơn không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy đơn thuộc tài khoản đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     sessionCookie:
@@ -46,3 +368,374 @@ components:
           description: Thông báo theo tên trường khi kiểm tra dữ liệu đầu vào.
           additionalProperties:
             type: string
+    OrderStatus:
+      type: string
+      enum:
+        - PENDING
+        - CONFIRMED
+        - PREPARING
+        - DELIVERING
+        - COMPLETED
+        - CANCELLED
+        - REJECTED
+    OrderPaymentStatus:
+      type: string
+      enum:
+        - UNPAID
+        - PAID
+        - FAILED
+        - REFUNDED
+    PaymentMethod:
+      type: string
+      enum:
+        - COD
+        - ONLINE
+    CheckoutLine:
+      type: object
+      required:
+        - id
+        - itemName
+        - quantity
+        - lineTotal
+        - note
+        - available
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID dòng trong giỏ hàng.
+        itemName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        lineTotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        note:
+          type: string
+        available:
+          type: boolean
+    CheckoutPreview:
+      type: object
+      required:
+        - cartId
+        - version
+        - restaurantName
+        - items
+        - subtotal
+        - deliveryFee
+        - totalAmount
+        - onlineAvailable
+      properties:
+        cartId:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckoutLine'
+        subtotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        deliveryFee:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        totalAmount:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        onlineAvailable:
+          type: boolean
+          description: Khả năng dùng VietQR hoặc mô phỏng SePay cho tổng tiền này.
+    ExpectedCheckoutLine:
+      type: object
+      required:
+        - id
+        - lineTotal
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: ID dòng trong giỏ ở kết quả xem trước.
+        lineTotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+          minimum: 0
+    CheckoutRequest:
+      type: object
+      required:
+        - cartId
+        - version
+        - recipientName
+        - recipientPhone
+        - deliveryAddress
+        - paymentMethod
+        - expectedTotal
+      properties:
+        cartId:
+          type: integer
+          format: int64
+          minimum: 1
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Phiên bản giỏ nhận từ bước xem trước.
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        recipientPhone:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: Sau khi bỏ dấu phân cách và đổi đầu số 84 hoặc +84 thành 0, số phải có 10 chữ số và bắt đầu
+            bằng 0.
+          example: 0901234567
+        deliveryAddress:
+          type: string
+          minLength: 1
+          maxLength: 500
+        note:
+          type: string
+          maxLength: 1000
+          nullable: true
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        expectedTotal:
+          type: number
+          description: Tổng tiền gồm phí giao hàng, lấy từ totalAmount khi xem trước.
+          minimum: 0
+        expectedLines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedCheckoutLine'
+          minItems: 1
+          maxItems: 50
+          nullable: true
+          description: Các dòng khả dụng trong lần xem trước. Nếu gửi, ID từng dòng phải xuất hiện đúng một lần và
+            số tiền phải khớp.
+    OrderLine:
+      type: object
+      required:
+        - id
+        - itemId
+        - itemName
+        - unitPrice
+        - quantity
+        - lineTotal
+        - note
+      properties:
+        id:
+          type: integer
+          format: int64
+        itemId:
+          type: integer
+          format: int64
+          nullable: true
+        itemName:
+          type: string
+        unitPrice:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        quantity:
+          type: integer
+          format: int32
+        lineTotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        note:
+          type: string
+          nullable: true
+    PaymentQr:
+      type: object
+      required:
+        - payload
+        - bankName
+        - accountNumber
+        - accountHolder
+        - amount
+        - content
+        - automatic
+        - simulated
+      properties:
+        payload:
+          type: string
+          description: Dữ liệu để tạo mã VietQR. Khi mô phỏng, giá trị bằng content.
+        bankName:
+          type: string
+          nullable: true
+        accountNumber:
+          type: string
+          nullable: true
+        accountHolder:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        content:
+          type: string
+          description: Nội dung chuyển khoản.
+          example: TF20261125ABC234
+        automatic:
+          type: boolean
+          description: SePay tự động đối soát thanh toán thật cho đơn.
+        simulated:
+          type: boolean
+          description: Đơn dùng SePay mô phỏng.
+      nullable: true
+      description: Thông tin QR có thể lấy được khi đơn ONLINE còn PENDING và UNPAID. Giá trị null khi QR không khả
+        dụng.
+    OrderSummary:
+      type: object
+      required:
+        - orderId
+        - orderCode
+        - restaurantName
+        - orderStatus
+        - paymentMethod
+        - paymentStatus
+        - totalAmount
+        - createdAt
+        - items
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        orderCode:
+          type: string
+          example: TF-20261125-ABC234
+        restaurantName:
+          type: string
+        orderStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        paymentStatus:
+          $ref: '#/components/schemas/OrderPaymentStatus'
+        totalAmount:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        createdAt:
+          type: string
+          description: Giờ địa phương Asia/Ho_Chi_Minh, theo ISO 8601, không kèm độ lệch UTC.
+          example: '2026-11-25T18:30:00'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+    CustomerOrder:
+      type: object
+      required:
+        - orderId
+        - orderCode
+        - restaurantId
+        - restaurantName
+        - restaurantPhone
+        - recipientName
+        - recipientPhone
+        - deliveryAddress
+        - note
+        - orderStatus
+        - paymentMethod
+        - paymentStatus
+        - subtotal
+        - deliveryFee
+        - totalAmount
+        - cancelReason
+        - createdAt
+        - completedAt
+        - items
+        - qr
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        orderCode:
+          type: string
+          example: TF-20261125-ABC234
+        restaurantId:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        restaurantPhone:
+          type: string
+          nullable: true
+        recipientName:
+          type: string
+        recipientPhone:
+          type: string
+        deliveryAddress:
+          type: string
+        note:
+          type: string
+          nullable: true
+        orderStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        paymentStatus:
+          $ref: '#/components/schemas/OrderPaymentStatus'
+        subtotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        deliveryFee:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        totalAmount:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        cancelReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Giờ địa phương Asia/Ho_Chi_Minh, theo ISO 8601, không kèm độ lệch UTC.
+          example: '2026-11-25T18:30:00'
+        completedAt:
+          type: string
+          description: Giờ địa phương Asia/Ho_Chi_Minh, theo ISO 8601, không kèm độ lệch UTC.
+          example: '2026-11-25T18:30:00'
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        qr:
+          $ref: '#/components/schemas/PaymentQr'
+    CustomerOrdersPage:
+      type: object
+      required:
+        - items
+        - page
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+          maxItems: 10
+        page:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Tổng số đơn khớp bộ lọc, tính trên tất cả các trang.
+    CancelOrderRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
