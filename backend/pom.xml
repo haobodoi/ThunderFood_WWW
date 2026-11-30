@@ -76,6 +76,7 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
         </dependency>
+        <!-- Spring AI 1.1.1 dùng Qdrant Java client 1.13.0: server Qdrant trong docker-compose.yml cố định ở v1.13.x cho tương thích (F10). -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-vector-store-qdrant</artifactId>
