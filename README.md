@@ -242,6 +242,8 @@ python backend/tests/customer_features_smoke.py --reset-disposable-db
 
 Script kiểm tra datadir và cổng trước khi reset schema thử nghiệm. Bao gồm kiểm tra xung đột ghi đồng thời, ownership, CSRF, giới hạn số lượng, điều kiện đơn hàng, ảnh và kiểm duyệt. `MARIADB_CLIENT` cho phép cấu hình đường dẫn CLI; script mặc định đường dẫn MariaDB 12.2 trên Windows.
 
-Đặt hàng và thanh toán có script riêng, cùng cách chuẩn bị: `python backend/tests/order_payment_smoke.py --reset-disposable-db`. Unit test của chuỗi VietQR chạy bằng `mvn test` trong `backend/`.
+Đặt hàng và thanh toán có script riêng, cùng cách chuẩn bị: `python backend/tests/order_payment_smoke.py --reset-disposable-db`.
+
+Từ thư mục `backend/`, chạy `mvn test` với JDK 21 để kiểm tra cả bộ test backend. Để chỉ chạy controller test cho đặt hàng và thanh toán, dùng `mvn "-Dtest=*OrderControllerTest,Sepay*ControllerTest" test`. Các test dùng MockMvc, cấu hình Spring Security của ứng dụng và khóa SePay thử nghiệm. Tầng nghiệp vụ được mock nên có thể chạy độc lập với MariaDB và SePay.
 
 Để kiểm tra webhook SePay trên DB riêng, khởi động backend với khóa thử nghiệm trong `SEPAY_WEBHOOK_SECRET` và `SEPAY_BANK_ACCOUNTS=970422:0123456789`. Chạy `python backend/tests/sepay_smoke.py --reset-disposable-db` với cùng khóa thử nghiệm. Script ký payload theo định dạng của SePay và kiểm tra cập nhật qua API thật.
