@@ -128,6 +128,8 @@ Trạng thái quán: `DRAFT` (đang soạn) → `PENDING` (chờ duyệt) → `A
 
 ## API
 
+Đặc tả cho luồng đặt hàng, xử lý đơn của đối tác, thanh toán SePay và trạng thái đánh giá theo đơn có thể nhập trực tiếp vào Swagger Editor hoặc Postman. [Mở tệp OpenAPI](backend/openapi.yaml)
+
 Phần quản trị/thống kê mới: xem [ADMIN_HANDOVER.md](ADMIN_HANDOVER.md) để chạy migration V5 **trên DB hiện có**, cấu hình DB qua biến môi trường, phân quyền ADMIN/STAFF, quy tắc doanh thu và kết quả/giới hạn kiểm thử. Không import lại schema v4 để cập nhật.
 
 | API | Quyền | Mô tả |
