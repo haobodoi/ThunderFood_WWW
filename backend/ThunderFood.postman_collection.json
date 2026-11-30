@@ -213,6 +213,82 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Public",
+      "description": "Tra cứu nhà hàng và chọn món còn bán từ thực đơn của quán thử.",
+      "item": [
+        {
+          "name": "Danh sách nhà hàng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nhà hàng công khai\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thực đơn và món dùng để đặt hàng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Chọn món còn bán\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.menu).to.be.an(\"array\");",
+                  "    const item = data.menu.flatMap(category => category.items).find(item => item.available);",
+                  "    pm.expect(item, \"Quán cần có ít nhất một món còn bán\").to.exist;",
+                  "    pm.collectionVariables.set(\"itemId\", item.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đánh giá công khai của quán",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/reviews?page=0&sort=newest"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trang đánh giá và thống kê số sao\", () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.summary.reviewCount).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
