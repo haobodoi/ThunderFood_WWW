@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: ThunderFood — Đơn hàng và thanh toán
+  version: 1.0.0
+  description: |
+    API đặt hàng, xử lý đơn của đối tác, đối soát SePay và kiểm tra quyền đánh giá theo đơn.
+
+    Để mở phiên, gọi GET /api/auth/csrf và giữ cookie XSRF-TOKEN. Gửi token qua header
+    X-XSRF-TOKEN khi POST /api/auth/login với form username và password. Sau đăng nhập,
+    gọi lại GET /api/auth/csrf để lấy token hiện tại. Giữ các cookie cho những lần gọi
+    tiếp theo và gửi header CSRF khi thay đổi dữ liệu. Hai webhook SePay dùng cơ chế
+    xác thực riêng được mô tả tại từng endpoint.
+servers:
+  - url: http://localhost:8080
+    description: Backend Spring Boot chạy trực tiếp
+  - url: http://localhost:5173
+    description: Qua proxy của frontend
+security:
+  - sessionCookie: []
+paths: {}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: Cookie phiên do backend cấp khi đăng nhập.
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Token tương ứng với cookie XSRF-TOKEN của phiên hiện tại.
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Dữ liệu chưa hợp lệ
+        errors:
+          type: object
+          description: Thông báo theo tên trường khi kiểm tra dữ liệu đầu vào.
+          additionalProperties:
+            type: string
