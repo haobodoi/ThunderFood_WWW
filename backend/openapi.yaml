@@ -1,15 +1,16 @@
 openapi: 3.0.3
 info:
-  title: ThunderFood — Đơn hàng và thanh toán
+  title: ThunderFood — REST API
   version: 1.0.0
   description: |
-    API đặt hàng, xử lý đơn của đối tác, đối soát SePay và kiểm tra quyền đánh giá theo đơn.
+    Đặc tả REST API của hệ thống đặt đồ ăn ThunderFood: khám phá nhà hàng công khai, đăng ký & cập nhật
+    hồ sơ quán, quản lý thực đơn đối tác, đặt hàng, xử lý đơn, đối soát SePay và kiểm tra quyền đánh giá.
 
     Để mở phiên, gọi GET /api/auth/csrf và giữ cookie XSRF-TOKEN. Gửi token qua header
     X-XSRF-TOKEN khi POST /api/auth/login với form username và password. Sau đăng nhập,
     gọi lại GET /api/auth/csrf để lấy token hiện tại. Giữ các cookie cho những lần gọi
-    tiếp theo và gửi header CSRF khi thay đổi dữ liệu. Hai webhook SePay dùng cơ chế
-    xác thực riêng được mô tả tại từng endpoint.
+    tiếp theo và gửi header CSRF khi thay đổi dữ liệu. Các endpoint GET /api/restaurants/** là
+    công khai; hai webhook SePay dùng cơ chế xác thực riêng được mô tả tại từng endpoint.
 servers:
   - url: http://localhost:8080
     description: Backend Spring Boot chạy trực tiếp
@@ -752,6 +753,420 @@ paths:
                 $ref: '#/components/schemas/ApiError'
         '404':
           description: NOT_FOUND khi đơn không tồn tại hoặc thuộc về khách khác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/restaurants:
+    get:
+      tags:
+        - Nhà hàng công khai
+      operationId: searchPublicRestaurants
+      summary: Tìm kiếm danh sách nhà hàng đã duyệt
+      description: Công khai (không yêu cầu đăng nhập). Tìm theo tên quán, món đặc trưng hoặc tên món ăn
+        đang mở bán thuộc danh mục hiển thị (hoặc chưa phân nhóm). Loại trừ món thuộc danh mục bị ẩn.
+      security: []
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Từ khóa tên quán, đặc sản hoặc tên món.
+        - name: province
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Lọc theo tỉnh/thành phố.
+      responses:
+        '200':
+          description: Danh sách nhà hàng đang hoạt động (ưu tiên quán đang mở cửa).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantPublic'
+  /api/restaurants/suggestions:
+    get:
+      tags:
+        - Nhà hàng công khai
+      operationId: getPublicRestaurantSuggestions
+      summary: Gợi ý tìm kiếm nhanh quán và món ăn
+      description: Công khai. Trả tối đa 4 nhà hàng và 4 món ăn khớp từ khóa (bỏ qua món thuộc danh mục ẩn).
+      security: []
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Danh sách gợi ý loại RESTAURANT và ITEM.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantSuggestion'
+  /api/restaurants/{id}:
+    get:
+      tags:
+        - Nhà hàng công khai
+      operationId: getPublicRestaurantDetail
+      summary: Xem thông tin chi tiết nhà hàng
+      description: Công khai. Chỉ trả về nhà hàng có trạng thái APPROVED.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Chi tiết nhà hàng, lịch mở cửa, phân loại và điểm đánh giá.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantPublic'
+        '400':
+          description: ID không đúng định dạng số.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy nhà hàng hoặc nhà hàng chưa được duyệt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/restaurants/{id}/menu:
+    get:
+      tags:
+        - Nhà hàng công khai
+      operationId: getPublicRestaurantMenu
+      summary: Xem thực đơn công khai của nhà hàng
+      description: Công khai. Chỉ trả về các danh mục đang hiển thị (visible=true) và các món chưa phân nhóm đã duyệt.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Thông tin nhà hàng kèm danh sách danh mục và món ăn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantMenuResponse'
+        '404':
+          description: Không tìm thấy nhà hàng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants:
+    get:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: listPartnerRestaurants
+      summary: Danh sách quán và hồ sơ đăng ký của đối tác
+      description: Yêu cầu vai trò RESTAURANT_PARTNER.
+      responses:
+        '200':
+          description: Danh sách quán thuộc đối tác đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantSummary'
+        '401':
+          description: Chưa đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản không có vai trò RESTAURANT_PARTNER.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: createPartnerRestaurantDraft
+      summary: Tạo hồ sơ đăng ký quán mới (Bước 1 — Cơ bản)
+      description: Yêu cầu vai trò RESTAURANT_PARTNER và header CSRF. Tạo hồ sơ ở trạng thái DRAFT.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantBasic'
+      responses:
+        '201':
+          description: Đã tạo hồ sơ nháp.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: VALIDATION_ERROR khi dữ liệu bước 1 không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Thiếu vai trò RESTAURANT_PARTNER hoặc thiếu CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}:
+    get:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: getPartnerRestaurant
+      summary: Xem chi tiết hồ sơ quán của đối tác
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Trả đầy đủ thông tin hồ sơ và trạng thái open.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Chi tiết hồ sơ quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '404':
+          description: Không tìm thấy quán thuộc đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    delete:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: deletePartnerRestaurantDraft
+      summary: Xóa hồ sơ đăng ký đang ở trạng thái nháp
+      description: Yêu cầu vai trò RESTAURANT_PARTNER và CSRF. Chỉ xóa được khi status là DRAFT.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Đã xóa hồ sơ nháp.
+        '400':
+          description: BUSINESS_RULE khi hồ sơ không còn ở trạng thái DRAFT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy hồ sơ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/basic:
+    put:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: updatePartnerRestaurantBasic
+      summary: Cập nhật Bước 1 — Thông tin cơ bản
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantBasic'
+      responses:
+        '200':
+          description: Đã lưu bước 1.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc hồ sơ không cho phép sửa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/representative:
+    put:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: updatePartnerRestaurantRepresentative
+      summary: Cập nhật Bước 2 — Thông tin người đại diện & pháp lý
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantRepresentative'
+      responses:
+        '200':
+          description: Đã lưu bước 2.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: VALIDATION_ERROR hoặc chưa hoàn thành bước 1.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/bank:
+    put:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: updatePartnerRestaurantBank
+      summary: Cập nhật Bước 3 — Tài khoản ngân hàng
+      description: Đối chiếu tên chủ tài khoản sau chuẩn hóa khớp người đại diện (hoặc tên hộ kinh doanh/doanh nghiệp với HOUSEHOLD/COMPANY).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantBank'
+      responses:
+        '200':
+          description: Đã lưu bước 3.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: VALIDATION_ERROR khi sai số tài khoản hoặc tên chủ tài khoản không khớp.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/details:
+    put:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: updatePartnerRestaurantDetails
+      summary: Cập nhật Bước 4 — Lịch mở cửa, ảnh và phân loại quán
+      description: Lịch mở cửa giới hạn tối đa 3 khung giờ/ngày, không chồng lấn, giờ đóng sau giờ mở.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantDetails'
+      responses:
+        '200':
+          description: Đã lưu bước 4.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: VALIDATION_ERROR khi lịch mở cửa, ảnh hoặc phân loại không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/restaurants/{id}/submit:
+    post:
+      tags:
+        - Đăng ký quán của đối tác
+      operationId: submitPartnerRestaurantRegistration
+      summary: Gửi hồ sơ đăng ký quán để quản trị viên duyệt
+      description: Kiểm tra lại đầy đủ 4 bước, quy tắc tên chủ tài khoản ngân hàng và lịch mở cửa trước khi chuyển sang PENDING.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Đã gửi duyệt (trạng thái PENDING).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantRegistration'
+        '400':
+          description: BUSINESS_RULE khi hồ sơ còn thiếu hoặc vi phạm quy tắc nghiệp vụ.
           content:
             application/json:
               schema:
@@ -1512,3 +1927,368 @@ components:
           type: string
           description: Ngày giờ địa phương theo ISO 8601.
           example: '2026-11-25T09:30:00'
+    OpeningHour:
+      type: object
+      required: [dayOfWeek, openTime, closeTime]
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: Thứ trong tuần (1 = Thứ 2, ..., 7 = Chủ nhật).
+        openTime:
+          type: string
+          example: '08:00:00'
+        closeTime:
+          type: string
+          example: '22:00:00'
+    Tag:
+      type: object
+      required: [id, tagType, tagName]
+      properties:
+        id:
+          type: integer
+        tagType:
+          type: string
+          enum: [SERVICE_TYPE, CUISINE]
+        tagName:
+          type: string
+    RestaurantPublic:
+      type: object
+      required: [id, restaurantName, open, reviewCount, openingHours, tags]
+      properties:
+        id:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        brandName:
+          type: string
+          nullable: true
+        specialty:
+          type: string
+          nullable: true
+        areaName:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        province:
+          type: string
+          nullable: true
+        ward:
+          type: string
+          nullable: true
+        streetAddress:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        avatarImage:
+          type: string
+          nullable: true
+        coverImage:
+          type: string
+          nullable: true
+        deliveryFee:
+          type: number
+          nullable: true
+        open:
+          type: boolean
+        averageRating:
+          type: number
+          nullable: true
+        reviewCount:
+          type: integer
+          format: int64
+        openingHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningHour'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+    RestaurantSuggestion:
+      type: object
+      required: [type, restaurantId, restaurantName, open]
+      properties:
+        type:
+          type: string
+          enum: [RESTAURANT, ITEM]
+        restaurantId:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        itemId:
+          type: integer
+          format: int64
+          nullable: true
+        itemName:
+          type: string
+          nullable: true
+        open:
+          type: boolean
+    MenuItemResponse:
+      type: object
+      required: [id, restaurantId, itemName, price, available, approvalStatus]
+      properties:
+        id:
+          type: integer
+          format: int64
+        restaurantId:
+          type: integer
+          format: int64
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+        categoryName:
+          type: string
+          nullable: true
+        itemName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+        imageUrl:
+          type: string
+          nullable: true
+        available:
+          type: boolean
+        approvalStatus:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        statusReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+    CategoryWithItems:
+      type: object
+      required: [categoryName, displayOrder, items]
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+        categoryName:
+          type: string
+        displayOrder:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItemResponse'
+    RestaurantMenuResponse:
+      type: object
+      required: [restaurant, menu]
+      properties:
+        restaurant:
+          $ref: '#/components/schemas/RestaurantPublic'
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryWithItems'
+    RestaurantSummary:
+      type: object
+      required: [id, restaurantName, status, open]
+      properties:
+        id:
+          type: integer
+          format: int64
+        restaurantName:
+          type: string
+        address:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [DRAFT, PENDING, APPROVED, REJECTED, LOCKED]
+        statusReason:
+          type: string
+          nullable: true
+        registrationStep:
+          type: integer
+          nullable: true
+        avatarImage:
+          type: string
+          nullable: true
+        open:
+          type: boolean
+        submittedAt:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        ownerEmail:
+          type: string
+          nullable: true
+    RestaurantBasic:
+      type: object
+      required: [brandName, phone, province, ward, streetAddress]
+      properties:
+        brandName:
+          type: string
+        specialty:
+          type: string
+          nullable: true
+        areaName:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          pattern: '^0\d{9}$'
+        province:
+          type: string
+        ward:
+          type: string
+        streetAddress:
+          type: string
+    RestaurantRepresentative:
+      type: object
+      required: [businessType, repFullName, repEmail, repPhone, idNumber, idIssuedDate, idIssuedPlace, idFrontImage, idBackImage]
+      properties:
+        businessType:
+          type: string
+          enum: [INDIVIDUAL, HOUSEHOLD, COMPANY]
+        businessName:
+          type: string
+          nullable: true
+        taxCode:
+          type: string
+          nullable: true
+        businessLicenseImage:
+          type: string
+          nullable: true
+        repFullName:
+          type: string
+        repEmail:
+          type: string
+          format: email
+        repPhone:
+          type: string
+        repPhoneAlt:
+          type: string
+          nullable: true
+        idNumber:
+          type: string
+        idIssuedDate:
+          type: string
+          format: date
+        idIssuedPlace:
+          type: string
+        idFrontImage:
+          type: string
+        idBackImage:
+          type: string
+    RestaurantBank:
+      type: object
+      required: [bankName, bankAccountNumber, bankAccountHolder]
+      properties:
+        bankName:
+          type: string
+        bankBranch:
+          type: string
+          nullable: true
+        bankAccountNumber:
+          type: string
+          pattern: '^\d{6,20}$'
+        bankAccountHolder:
+          type: string
+    RestaurantDetails:
+      type: object
+      required: [openingHours, serviceTypeIds, cuisineIds, avatarImage, coverImage]
+      properties:
+        openingHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningHour'
+        serviceTypeIds:
+          type: array
+          items:
+            type: integer
+          maxItems: 2
+        cuisineIds:
+          type: array
+          items:
+            type: integer
+          maxItems: 3
+        avatarImage:
+          type: string
+        coverImage:
+          type: string
+        description:
+          type: string
+          nullable: true
+    RestaurantRegistration:
+      type: object
+      required: [id, status, restaurantName, open]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [DRAFT, PENDING, APPROVED, REJECTED, LOCKED]
+        statusReason:
+          type: string
+          nullable: true
+        registrationStep:
+          type: integer
+          nullable: true
+        restaurantName:
+          type: string
+        address:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+        ownerId:
+          type: integer
+          format: int64
+        ownerName:
+          type: string
+          nullable: true
+        ownerEmail:
+          type: string
+          nullable: true
+        ownerPhone:
+          type: string
+          nullable: true
+        basic:
+          $ref: '#/components/schemas/RestaurantBasic'
+        representative:
+          $ref: '#/components/schemas/RestaurantRepresentative'
+        bank:
+          $ref: '#/components/schemas/RestaurantBank'
+        details:
+          $ref: '#/components/schemas/RestaurantDetails'
+        open:
+          type: boolean
