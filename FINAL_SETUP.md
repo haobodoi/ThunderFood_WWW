@@ -4,7 +4,7 @@
 
 File cần chạy: **`backend/database/thunderfood_final.sql`**.
 
-File đã chứa schema v4, migration quản trị V5, migration SePay V6, vai trò STAFF, trigger lịch sử đơn/snapshot danh mục và toàn bộ dữ liệu mẫu. File dừng ở lệnh `CREATE DATABASE` nếu `thunderfood` đã tồn tại. Với DB đang làm việc, chạy các migration còn thiếu theo thứ tự V5 rồi V6. Xem [cách bật SePay](README.md#bật-xác-nhận-qua-sepay).
+File đã chứa schema v4, migration quản trị V5, SePay V6, cập nhật hồ sơ quán V7, chống gửi trùng checkout V8, vai trò STAFF, trigger lịch sử đơn/snapshot danh mục và toàn bộ dữ liệu mẫu. File không có `DROP DATABASE`; lệnh `CREATE DATABASE` sẽ thất bại nếu `thunderfood` đã tồn tại. Công cụ import phải **dừng ngay khi có lỗi**, không dùng `--force` để tiếp tục. Với DB đang làm việc, chỉ chạy các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**; V7 chỉ chạy một lần. Xem [hướng dẫn migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có) và [cách bật SePay](README.md#bật-xác-nhận-qua-sepay).
 
 Từ thư mục gốc dự án, mở MariaDB CLI:
 
@@ -24,15 +24,34 @@ Hoặc mở file này trong HeidiSQL/DBeaver, chạy toàn bộ script với ch�
 
 Cách nhanh với Docker, trên volume mới:
 
+Nếu chưa có `.env`, sao chép `.env.example` thành `.env`, điền cấu hình và không commit file đó. Ví dụ PowerShell tại thư mục gốc: `Copy-Item .env.example .env`. Giá trị không bọc trong dấu nháy vì backend đọc theo định dạng `.properties`.
+
 ```text
 docker compose up -d --build
 ```
 
 Compose nạp duy nhất `thunderfood_final.sql`; mở **http://localhost:5173**. MariaDB Docker là `127.0.0.1:3307`, root và mật khẩu demo `123456` (hoặc `DB_PASSWORD` nếu bạn cấu hình). Volume cũ được giữ nguyên, compose không tự import thêm 20.000 đơn lên dữ liệu đang có.
 
-Chạy IntelliJ: chọn **Backend** cho DB local; **Backend (DB Docker)** cho DB mẫu cổng 3307. Cấu hình Docker đã có mật khẩu demo phù hợp. Có thể ghi đè cấu hình bằng `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` trong Run Configuration. Backend cần JDK 21.
+Chạy IntelliJ: chạy class `ThunderFoodApplication` cho DB local; chọn **Backend (DB Docker)** cho DB mẫu cổng 3307. Run Configuration này ghi đè URL và mật khẩu demo `123456`; nếu thay mật khẩu DB, cập nhật giá trị ghi đè tương ứng. Có thể cấu hình bằng `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` trong Run Configuration. Backend cần JDK 21.
 
-Hoặc dùng terminal, đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo DB của bạn rồi chạy `mvn spring-boot:run` trong `backend`. Trong terminal khác, chạy `npm.cmd install` và `npm.cmd run dev` trong `frontend`. Nhập đúng mật khẩu MariaDB vào cấu hình local; không cần đặt thủ công Hibernate dialect để khắc phục lỗi kết nối.
+Hoặc dùng terminal, đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo DB của bạn rồi chạy `mvn spring-boot:run` trong `backend`. Trong terminal khác, chạy `npm.cmd ci` và `npm.cmd run dev` trong `frontend`. Nhập đúng mật khẩu MariaDB vào cấu hình local; không cần đặt thủ công Hibernate dialect để khắc phục lỗi kết nối.
+
+## Cấu hình môi trường và phần còn chờ
+
+| Cấu hình | Backend chạy trên máy | Backend chạy trong Compose |
+| --- | --- | --- |
+| DB | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; file mẫu trỏ DB Docker ở `localhost:3307`, DB local thường ở `3306` | Compose truyền `SPRING_DATASOURCE_*`, kết nối `db:3306`; dùng `DB_PASSWORD` làm mật khẩu |
+| Ảnh tải lên | `APP_UPLOAD_DIR` hoặc `uploads/` theo thư mục chạy | `/app/uploads`, lưu trên volume `uploads` |
+| Model chat | `ANTHROPIC_API_KEY`; để trống dùng trả lời dự phòng | Cùng biến; Compose truyền vào backend |
+| RAG | `AI_RAG_ENABLED=false` mặc định; Qdrant dùng `QDRANT_HOST`/`QDRANT_PORT` | Mặc định tắt; Qdrant trong mạng nội bộ là `qdrant:6334` |
+| Ollama | Đặt `SPRING_AI_OLLAMA_BASE_URL=http://localhost:11434` khi chạy trên máy | `OLLAMA_BASE_URL` trong `.env` được Compose chuyển thành `SPRING_AI_OLLAMA_BASE_URL`; mặc định `http://host.docker.internal:11434` |
+| SePay | `SEPAY_WEBHOOK_SECRET` và `SEPAY_BANK_ACCOUNTS` | Cùng biến; nếu để trống, VietQR được đối soát thủ công |
+
+Biến môi trường của hệ điều hành được ưu tiên hơn `.env`; các biến `SPRING_DATASOURCE_*` ghi đè cấu hình `DB_*`. `OLLAMA_BASE_URL` là biến của Compose, không tự đổi endpoint khi chạy Java trực tiếp. Cổng `DB_PORT` là cổng host; container backend vẫn dùng `db:3306`. Đổi `DB_PASSWORD` không tự cập nhật tài khoản trong volume MariaDB đã có dữ liệu.
+
+**F09a còn chờ ở nhánh hiện tại:** `application.properties` vẫn có fallback mật khẩu DB theo máy cá nhân. Luôn đặt `DB_PASSWORD`/`SPRING_DATASOURCE_PASSWORD` rõ ràng; không dựa vào fallback đó. Sau khi QAnh sửa, cập nhật mục này theo cấu hình đã merge.
+
+**F10 còn chờ ở nhánh hiện tại:** Compose vẫn dùng `qdrant/qdrant:latest`; đã ghi nhận cảnh báo client `1.13.0` lệch server `1.20.0`. Chưa xác nhận RAG tương thích trên cặp phiên bản này. Cần merge cặp phiên bản đã chốt và xác minh nạp/truy vấn tài liệu trên môi trường riêng; không chỉ tắt cảnh báo và không hạ phiên bản trực tiếp trên volume đang dùng. Cách chạy Ollama host hoặc trong Docker nằm ở [README](README.md#tra-cứu-chính-sách-bằng-vector-rag).
 
 ## Tài khoản demo của bản FINAL
 
@@ -94,4 +113,8 @@ Script kiểm tra datadir/cổng trước khi reset DB thử nghiệm, import du
 
 Giao diện đã qua production build; kiểm thử trực quan responsive/keyboard trong trình duyệt vẫn là phần nghiệm thu riêng, như ghi trong bàn giao trước.
 
-Kết quả chạy trên MariaDB thử nghiệm: import final khoảng 10 giây, đủ 20.001 đơn / 60.002 dòng món / 92.427 lịch sử; **11 nhóm kiểm thử final SQL và thống kê đối tác đạt**. Hai báo cáo hai năm cho hai đối tác hoàn thành khoảng 2 giây tổng cộng trên máy thử nghiệm. Backend build/package và 13 unit test đạt; frontend production build đạt. Đây là phép đo trên dữ liệu demo, không phải cam kết hiệu năng khi triển khai thực tế.
+Kết quả chạy lại ngày 30/11/2026: **119 test backend đạt**, bao gồm 30 MockMvc test mới về Admin, duyệt quán, kiểm duyệt đánh giá và thống kê đối tác; **27 test frontend đạt**. Bộ tích hợp FINAL/thống kê đối tác đạt **11/11 nhóm**, gồm CSV tiếng Việt và số tiền cả kỳ này/kỳ trước. Đặc tả OpenAPI qua kiểm tra cấu trúc/schema và đối chiếu các endpoint Admin/Thống kê với controller.
+
+Đã kiểm tra một bản clone tạm ngoài repo, ban đầu không có `.env`, `target` hoặc `node_modules`: build JAR bằng Java 21/Maven, cài frontend bằng `npm ci`, build production và chạy 27 test. Tạo `.env` từ file mẫu, chỉnh DB sang MariaDB thử nghiệm riêng, chạy JAR ở cổng riêng rồi chạy lại đủ 11 nhóm thống kê. FINAL import khoảng 7 giây, đủ 20.001 đơn / 60.002 dòng món / 92.427 lịch sử; hai báo cáo hai năm mất khoảng 2 giây. Clone được áp dụng các file sửa của lần bàn giao này; dùng dependency cache Maven và một số dịch vụ thử nghiệm có sẵn trên cùng máy, không phải xác nhận trên máy thứ hai hoàn toàn sạch hoặc một stack Docker mới.
+
+Frontend còn cảnh báo bundle chính lớn hơn 500 kB; test render có thông báo cổng WebSocket đã dùng nhưng 27 test vẫn đạt. Backend khởi động thành công với RAG tắt, vẫn ghi nhận cảnh báo phiên bản Qdrant ở F10. Các phép đo trên dữ liệu demo không phải cam kết hiệu năng thực tế và không xác nhận model AI/RAG đã nghiệm thu.
