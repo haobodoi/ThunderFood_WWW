@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: ThunderFood — Đơn hàng và thanh toán
+  title: ThunderFood — Giỏ hàng, đơn hàng và đánh giá
   version: 1.0.0
   description: |
-    API đặt hàng, xử lý đơn của đối tác, đối soát SePay và kiểm tra quyền đánh giá theo đơn.
+    API giỏ hàng, đặt hàng, xử lý đơn, đối soát SePay và đánh giá.
 
     Để mở phiên, gọi GET /api/auth/csrf và giữ cookie XSRF-TOKEN. Gửi token qua header
     X-XSRF-TOKEN khi POST /api/auth/login với form username và password. Sau đăng nhập,
@@ -18,6 +18,226 @@ servers:
 security:
   - sessionCookie: []
 paths:
+  "/api/customer/carts":
+    get:
+      tags:
+        - "Giỏ hàng"
+      operationId: "listCustomerCarts"
+      summary: "Liệt kê giỏ hàng theo quán"
+      description: "Yêu cầu CUSTOMER. Mỗi quán có tối đa một giỏ; subtotal chỉ cộng dòng món còn đặt được."
+      responses:
+        "200":
+          description: "Các giỏ của khách đang đăng nhập."
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Cart"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/api/customer/carts/{id}":
+    get:
+      tags:
+        - "Giỏ hàng"
+      operationId: "getCustomerCart"
+      summary: "Chi tiết giỏ hàng"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Giỏ hàng sau khi cập nhật, gồm giá và trạng thái món mới nhất."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Cart"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    delete:
+      tags:
+        - "Giỏ hàng"
+      operationId: "clearCustomerCart"
+      summary: "Làm rỗng giỏ hàng"
+      description: "Giữ giỏ rỗng và tăng version để chặn yêu cầu cũ."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+          description: "Phiên bản giỏ gần nhất nhận từ API."
+      responses:
+        "200":
+          description: "Giỏ hàng sau khi cập nhật, gồm giá và trạng thái món mới nhất."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Cart"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/carts/items":
+    post:
+      tags:
+        - "Giỏ hàng"
+      operationId: "addCustomerCartItem"
+      summary: "Thêm món vào giỏ của quán"
+      description: "Nếu món và ghi chú chuẩn hóa trùng dòng hiện có thì cộng số lượng. Lần thêm đầu dùng version 0. Mỗi món tối đa 99 phần, mỗi giỏ tối đa 50 dòng."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AddCartItem"
+      responses:
+        "200":
+          description: "Giỏ hàng sau khi cập nhật, gồm giá và trạng thái món mới nhất."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Cart"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/carts/{id}/items/{line}":
+    put:
+      tags:
+        - "Giỏ hàng"
+      operationId: "changeCustomerCartItem"
+      summary: "Đổi số lượng hoặc ghi chú của dòng món"
+      description: "Số lượng 1–99. Món hết hàng vẫn được giảm số lượng; tăng số lượng phải còn bán."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "line"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChangeCartItem"
+      responses:
+        "200":
+          description: "Giỏ hàng sau khi cập nhật, gồm giá và trạng thái món mới nhất."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Cart"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    delete:
+      tags:
+        - "Giỏ hàng"
+      operationId: "removeCustomerCartItem"
+      summary: "Xóa một dòng món khỏi giỏ"
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "line"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+          description: "Phiên bản giỏ gần nhất nhận từ API."
+      responses:
+        "200":
+          description: "Giỏ hàng sau khi cập nhật, gồm giá và trạng thái món mới nhất."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Cart"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
   /api/customer/orders/events:
     get:
       tags:
@@ -757,6 +977,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 components:
+  responses:
+    BadRequest:
+      description: "Dữ liệu không hợp lệ hoặc vi phạm quy tắc nghiệp vụ. code là BAD_REQUEST, VALIDATION_ERROR, BUSINESS_RULE hoặc FILE_TOO_LARGE."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+    Unauthorized:
+      description: "Chưa đăng nhập hoặc phiên bị thu hồi. code là UNAUTHENTICATED hoặc SESSION_REVOKED."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+    Forbidden:
+      description: "Sai vai trò hoặc thiếu CSRF cho thao tác ghi. code là FORBIDDEN hoặc CSRF_INVALID."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+    NotFound:
+      description: "Không tìm thấy hoặc tài nguyên không thuộc người dùng. code là NOT_FOUND."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+    Conflict:
+      description: "Phiên bản cũ hoặc ràng buộc dữ liệu bị xung đột. code là STALE_VERSION hoặc CONFLICT."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
   securitySchemes:
     sessionCookie:
       type: apiKey
@@ -780,6 +1031,127 @@ components:
       name: Authorization
       description: Gửi giá trị Apikey <SEPAY_MOCK_TOKEN>.
   schemas:
+    CartLine:
+      type: "object"
+      required:
+        - "cartItemId"
+        - "itemId"
+        - "itemName"
+        - "unitPrice"
+        - "lastSeenUnitPrice"
+        - "quantity"
+        - "note"
+        - "lineTotal"
+        - "available"
+        - "unavailableReason"
+        - "priceChanged"
+      properties:
+        cartItemId:
+          type: "integer"
+          format: "int64"
+        itemId:
+          type: "integer"
+          format: "int64"
+        itemName:
+          type: "string"
+        imageUrl:
+          type: "string"
+          nullable: true
+        unitPrice:
+          type: "number"
+          description: "Giá hiện tại do máy chủ tính."
+        lastSeenUnitPrice:
+          type: "number"
+          description: "Giá tại lần cập nhật giỏ gần nhất."
+        quantity:
+          type: "integer"
+          minimum: 1
+          maximum: 99
+        note:
+          type: "string"
+        lineTotal:
+          type: "number"
+        available:
+          type: "boolean"
+        unavailableReason:
+          type: "string"
+        priceChanged:
+          type: "boolean"
+    Cart:
+      type: "object"
+      required:
+        - "cartId"
+        - "restaurantId"
+        - "restaurantName"
+        - "version"
+        - "items"
+        - "subtotal"
+        - "quantity"
+      properties:
+        cartId:
+          type: "integer"
+          format: "int64"
+        restaurantId:
+          type: "integer"
+          format: "int64"
+        restaurantName:
+          type: "string"
+        version:
+          type: "integer"
+          format: "int64"
+          description: "Gửi lại ở lần ghi kế tiếp; server tăng sau mỗi thay đổi."
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/CartLine"
+        subtotal:
+          type: "number"
+          description: "Chỉ cộng món còn đặt được, chưa gồm phí giao hàng."
+        quantity:
+          type: "integer"
+          format: "int64"
+          description: "Tổng số lượng của mọi dòng, kể cả dòng tạm hết hàng."
+    AddCartItem:
+      type: "object"
+      required:
+        - "itemId"
+        - "quantity"
+        - "version"
+      properties:
+        itemId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        quantity:
+          type: "integer"
+          minimum: 1
+          maximum: 99
+        note:
+          type: "string"
+          maxLength: 300
+          nullable: true
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    ChangeCartItem:
+      type: "object"
+      required:
+        - "quantity"
+        - "version"
+      properties:
+        quantity:
+          type: "integer"
+          minimum: 1
+          maximum: 99
+        note:
+          type: "string"
+          maxLength: 300
+          nullable: true
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
     ApiError:
       type: object
       required: [code, message]
