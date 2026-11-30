@@ -976,6 +976,677 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  "/api/restaurants/{id}/reviews":
+    get:
+      tags:
+        - "Đánh giá công khai"
+      operationId: "listPublicReviews"
+      summary: "Xem đánh giá công khai của quán"
+      description: "Chỉ trả đánh giá PUBLISHED của quán đã duyệt. Dữ liệu công khai không chứa customerId hoặc orderId. Bộ lọc sao/ảnh áp dụng cho danh sách; summary phản ánh quán hoặc món được chọn."
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            default: 0
+            minimum: 0
+            maximum: 10000
+        - name: "stars"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 5
+        - name: "photos"
+          in: "query"
+          schema:
+            type: "boolean"
+            default: false
+        - name: "sort"
+          in: "query"
+          schema:
+            type: "string"
+            enum:
+              - "newest"
+              - "oldest"
+              - "highest"
+              - "lowest"
+            default: "newest"
+        - name: "itemId"
+          in: "query"
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Danh sách đánh giá và thống kê sao."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PublicReviewPage"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/api/restaurants/review-images/{id}":
+    get:
+      tags:
+        - "Đánh giá công khai"
+      operationId: "getReviewImage"
+      summary: "Xem ảnh đánh giá"
+      description: "Ảnh công khai khi đánh giá PUBLISHED và quán đã duyệt. Ảnh của đánh giá bị ẩn hoặc xóa chỉ tác giả và ADMIN xem được."
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Nội dung ảnh đã chuyển sang PNG."
+          headers:
+            Cache-Control:
+              description: "Ảnh không được lưu cache."
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+            X-Content-Type-Options:
+              schema:
+                type: "string"
+                enum:
+                  - "nosniff"
+          content:
+            image/png:
+              schema:
+                type: "string"
+                format: "binary"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/api/customer/reviews/eligibility":
+    get:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "getReviewEligibility"
+      summary: "Xem các đơn có thể đánh giá tại một quán"
+      parameters:
+        - name: "restaurantId"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Các đơn đủ điều kiện và lý do nếu danh sách rỗng."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ReviewEligibility"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/api/customer/reviews":
+    get:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "listCustomerReviews"
+      summary: "Danh sách đánh giá của tôi"
+      description: "Chỉ liệt kê đánh giá chưa xóa mềm."
+      parameters:
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            default: 0
+            minimum: 0
+            maximum: 10000
+      responses:
+        "200":
+          description: "Danh sách đánh giá phân trang."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ManagedReviewPage"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "createCustomerReview"
+      summary: "Đánh giá đơn đã hoàn tất"
+      description: "Yêu cầu đơn của chính khách, COMPLETED và PAID trong 30 ngày, quán đã duyệt, chưa đánh giá lần nào. Tối đa 10 đánh giá trong 24 giờ."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateReview"
+      responses:
+        "200":
+          description: "ID đánh giá vừa tạo."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CreatedReview"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/orders/{orderId}/review":
+    get:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "getCustomerOrderReview"
+      summary: "Xem đánh giá của một đơn"
+      description: "Bao gồm đánh giá đã ẩn hoặc xóa mềm của chính khách."
+      parameters:
+        - name: "orderId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Đánh giá hiện có của đơn."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/OrderReview"
+        "204":
+          description: "Đơn chưa từng được đánh giá."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/api/customer/reviews/{id}":
+    put:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "editCustomerReview"
+      summary: "Sửa đánh giá trong 7 ngày"
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EditReview"
+      responses:
+        "200":
+          description: "Đã cập nhật đánh giá."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    delete:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "deleteCustomerReview"
+      summary: "Xóa mềm đánh giá của tôi"
+      description: "Sau khi xóa, đơn không thể được đánh giá lần hai."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+      responses:
+        "200":
+          description: "Đã xóa đánh giá."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/reviews/{id}/images":
+    post:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "uploadCustomerReviewImage"
+      summary: "Tải ảnh đánh giá"
+      description: "Tối đa 5 ảnh mỗi đánh giá, JPG/PNG tối đa 1 MB mỗi ảnh và 16 triệu điểm ảnh. Server lưu PNG và tăng version đánh giá."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              required:
+                - "file"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      responses:
+        "200":
+          description: "Đã lưu ảnh."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/reviews/{id}/images/{imageId}":
+    delete:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "removeCustomerReviewImage"
+      summary: "Xóa ảnh của đánh giá"
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "imageId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+      responses:
+        "200":
+          description: "Đã xóa ảnh."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/customer/reviews/{id}/reports":
+    post:
+      tags:
+        - "Đánh giá của khách"
+      operationId: "reportReviewAsCustomer"
+      summary: "Khách báo cáo đánh giá vi phạm"
+      description: "Chỉ báo cáo đánh giá công khai của người khác, tối đa 10 báo cáo trong 24 giờ; cùng tài khoản báo cáo trùng trả 409."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReviewReportRequest"
+      responses:
+        "200":
+          description: "Đã tiếp nhận báo cáo."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/partner/reviews":
+    get:
+      tags:
+        - "Đánh giá của đối tác"
+      operationId: "listPartnerReviews"
+      summary: "Đánh giá về các quán của đối tác"
+      parameters:
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            default: 0
+            minimum: 0
+            maximum: 10000
+        - name: "replyStatus"
+          in: "query"
+          schema:
+            type: "string"
+            enum:
+              - "ALL"
+              - "REPLIED"
+              - "UNREPLIED"
+            default: "ALL"
+      responses:
+        "200":
+          description: "Danh sách đánh giá phân trang."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ManagedReviewPage"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/api/partner/reviews/{id}/reply":
+    put:
+      tags:
+        - "Đánh giá của đối tác"
+      operationId: "upsertPartnerReviewReply"
+      summary: "Tạo hoặc sửa phản hồi"
+      description: "Chỉ chủ quán phản hồi đánh giá đang công khai. Dùng version 0 khi tạo lần đầu, sau đó dùng replyVersion mới nhất."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReviewReplyRequest"
+      responses:
+        "200":
+          description: "Đã lưu phản hồi."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    delete:
+      tags:
+        - "Đánh giá của đối tác"
+      operationId: "deletePartnerReviewReply"
+      summary: "Xóa mềm phản hồi"
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        - name: "version"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+      responses:
+        "200":
+          description: "Đã xóa phản hồi."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/partner/reviews/{id}/reports":
+    post:
+      tags:
+        - "Đánh giá của đối tác"
+      operationId: "reportReviewAsPartner"
+      summary: "Đối tác báo cáo đánh giá vi phạm"
+      description: "Chỉ báo cáo đánh giá công khai của người khác, tối đa 10 báo cáo trong 24 giờ; cùng tài khoản báo cáo trùng trả 409."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReviewReportRequest"
+      responses:
+        "200":
+          description: "Đã tiếp nhận báo cáo."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/admin/review-reports":
+    get:
+      tags:
+        - "Kiểm duyệt đánh giá"
+      operationId: "listReviewReports"
+      summary: "Hàng đợi báo cáo đánh giá"
+      parameters:
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            default: 0
+            minimum: 0
+            maximum: 10000
+      responses:
+        "200":
+          description: "Báo cáo, trạng thái và lịch sử kiểm duyệt."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ReviewReportsPage"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/api/admin/reviews/{id}/visibility":
+    patch:
+      tags:
+        - "Kiểm duyệt đánh giá"
+      operationId: "moderateReviewVisibility"
+      summary: "Ẩn hoặc khôi phục đánh giá"
+      description: "Mỗi lần đổi trạng thái cần lý do và version đánh giá. Không khôi phục đánh giá do khách đã xóa."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ModerateReview"
+      responses:
+        "200":
+          description: "Đã đổi trạng thái hiển thị."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/admin/review-reports/{id}":
+    patch:
+      tags:
+        - "Kiểm duyệt đánh giá"
+      operationId: "resolveReviewReport"
+      summary: "Kết luận báo cáo đánh giá"
+      description: "Chuyển báo cáo OPEN hoặc PROCESSING sang RESOLVED hoặc REJECTED và lưu ghi chú."
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ResolveReviewReport"
+      responses:
+        "200":
+          description: "Đã lưu kết luận."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
 components:
   responses:
     BadRequest:
@@ -1031,6 +1702,388 @@ components:
       name: Authorization
       description: Gửi giá trị Apikey <SEPAY_MOCK_TOKEN>.
   schemas:
+    ReviewRatingSummary:
+      type: "object"
+      required:
+        - "reviewCount"
+        - "averageRating"
+        - "stars1"
+        - "stars2"
+        - "stars3"
+        - "stars4"
+        - "stars5"
+      properties:
+        reviewCount:
+          type: "integer"
+          format: "int64"
+        averageRating:
+          type: "number"
+          nullable: true
+        stars1:
+          type: "integer"
+          format: "int64"
+        stars2:
+          type: "integer"
+          format: "int64"
+        stars3:
+          type: "integer"
+          format: "int64"
+        stars4:
+          type: "integer"
+          format: "int64"
+        stars5:
+          type: "integer"
+          format: "int64"
+    PublicReview:
+      type: "object"
+      required:
+        - "reviewId"
+        - "rating"
+        - "content"
+        - "createdAt"
+        - "editedAt"
+        - "authorName"
+        - "authorAvatarUrl"
+        - "own"
+        - "images"
+        - "replyVersion"
+        - "replies"
+      properties:
+        reviewId:
+          type: "integer"
+          format: "int64"
+        rating:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        content:
+          type: "string"
+        createdAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+        editedAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+          nullable: true
+        authorName:
+          type: "string"
+        authorAvatarUrl:
+          type: "string"
+          nullable: true
+        own:
+          type: "boolean"
+        images:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ReviewImage"
+        replyVersion:
+          type: "integer"
+          format: "int64"
+        replies:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ReviewReply"
+    PublicReviewPage:
+      type: "object"
+      required:
+        - "items"
+        - "total"
+        - "page"
+        - "summary"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/PublicReview"
+        total:
+          type: "integer"
+          format: "int64"
+        page:
+          type: "integer"
+        summary:
+          "$ref": "#/components/schemas/ReviewRatingSummary"
+    ReviewEligibleOrder:
+      type: "object"
+      required:
+        - "orderId"
+        - "orderCode"
+        - "completedAt"
+      properties:
+        orderId:
+          type: "integer"
+          format: "int64"
+        orderCode:
+          type: "string"
+        completedAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+    ReviewEligibility:
+      type: "object"
+      required:
+        - "orders"
+        - "reason"
+      properties:
+        orders:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ReviewEligibleOrder"
+        reason:
+          type: "string"
+          description: "Chuỗi rỗng khi có đơn đủ điều kiện."
+    ManagedReviewPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/OrderReview"
+        page:
+          type: "integer"
+        total:
+          type: "integer"
+          format: "int64"
+    CreateReview:
+      type: "object"
+      required:
+        - "orderId"
+        - "rating"
+        - "content"
+      properties:
+        orderId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        rating:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        content:
+          type: "string"
+          maxLength: 1000
+          minLength: 10
+          description: "Nội dung sau chuẩn hóa phải dài từ 10 đến 1000 ký tự."
+    CreatedReview:
+      type: "object"
+      required:
+        - "reviewId"
+      properties:
+        reviewId:
+          type: "integer"
+          format: "int64"
+    EditReview:
+      type: "object"
+      required:
+        - "rating"
+        - "content"
+        - "version"
+      properties:
+        rating:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        content:
+          type: "string"
+          maxLength: 1000
+          minLength: 10
+          description: "Nội dung sau chuẩn hóa phải dài từ 10 đến 1000 ký tự."
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    ReviewReplyRequest:
+      type: "object"
+      required:
+        - "content"
+        - "version"
+      properties:
+        content:
+          type: "string"
+          maxLength: 1000
+          minLength: 1
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    ReviewReportRequest:
+      type: "object"
+      required:
+        - "reasonCode"
+        - "reason"
+      properties:
+        reasonCode:
+          type: "string"
+          enum:
+            - "SPAM"
+            - "ABUSE"
+            - "PERSONAL_DATA"
+            - "IRRELEVANT"
+            - "OTHER"
+        reason:
+          type: "string"
+          minLength: 5
+          maxLength: 500
+    ModerateReview:
+      type: "object"
+      required:
+        - "status"
+        - "reason"
+        - "version"
+      properties:
+        status:
+          type: "string"
+          enum:
+            - "PUBLISHED"
+            - "HIDDEN"
+        reason:
+          type: "string"
+          minLength: 5
+          maxLength: 500
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    ResolveReviewReport:
+      type: "object"
+      required:
+        - "status"
+        - "note"
+      properties:
+        status:
+          type: "string"
+          enum:
+            - "RESOLVED"
+            - "REJECTED"
+        note:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+    ReviewModerationEntry:
+      type: "object"
+      required:
+        - "fromStatus"
+        - "toStatus"
+        - "reason"
+        - "createdAt"
+      properties:
+        fromStatus:
+          type: "string"
+          enum:
+            - "PUBLISHED"
+            - "HIDDEN"
+        toStatus:
+          type: "string"
+          enum:
+            - "PUBLISHED"
+            - "HIDDEN"
+        reason:
+          type: "string"
+        createdAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+    ReviewReport:
+      type: "object"
+      required:
+        - "reportId"
+        - "reviewId"
+        - "reporterId"
+        - "reasonCode"
+        - "reason"
+        - "status"
+        - "handledBy"
+        - "handledAt"
+        - "resolutionNote"
+        - "createdAt"
+        - "updatedAt"
+        - "reviewContent"
+        - "rating"
+        - "reviewStatus"
+        - "reviewVersion"
+        - "deletedAt"
+        - "restaurantName"
+        - "history"
+      properties:
+        reportId:
+          type: "integer"
+          format: "int64"
+        reviewId:
+          type: "integer"
+          format: "int64"
+        reporterId:
+          type: "integer"
+          format: "int64"
+        reasonCode:
+          type: "string"
+        reason:
+          type: "string"
+        status:
+          type: "string"
+          enum:
+            - "OPEN"
+            - "PROCESSING"
+            - "RESOLVED"
+            - "REJECTED"
+        handledBy:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        handledAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+          nullable: true
+        resolutionNote:
+          type: "string"
+          nullable: true
+        createdAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+        updatedAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+          nullable: true
+        reviewContent:
+          type: "string"
+        rating:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        reviewStatus:
+          type: "string"
+          enum:
+            - "PUBLISHED"
+            - "HIDDEN"
+        reviewVersion:
+          type: "integer"
+          format: "int64"
+        deletedAt:
+          type: "string"
+          description: "Giờ địa phương theo ISO 8601."
+          nullable: true
+        restaurantName:
+          type: "string"
+        history:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ReviewModerationEntry"
+    ReviewReportsPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ReviewReport"
+        page:
+          type: "integer"
+        total:
+          type: "integer"
+          format: "int64"
     CartLine:
       type: "object"
       required:

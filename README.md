@@ -128,7 +128,7 @@ Trạng thái quán: `DRAFT` (đang soạn) → `PENDING` (chờ duyệt) → `A
 
 ## API
 
-Từ thư mục gốc, chạy `docker compose up -d swagger-ui` rồi mở [Swagger UI trên localhost:8081](http://localhost:8081/) để xem 14 thao tác về đơn hàng, thanh toán và đánh giá. Trang đọc trực tiếp [tệp OpenAPI](backend/openapi.yaml) và chạy độc lập với backend và cơ sở dữ liệu.
+Từ thư mục gốc, chạy `docker compose up -d swagger-ui` rồi mở [Swagger UI trên localhost:8081](http://localhost:8081/) để xem 38 thao tác về giỏ hàng, đơn hàng, thanh toán và đánh giá. Trang đọc trực tiếp [tệp OpenAPI](backend/openapi.yaml) và chạy độc lập với backend và cơ sở dữ liệu.
 
 Phần quản trị/thống kê mới: xem [ADMIN_HANDOVER.md](ADMIN_HANDOVER.md) để chạy migration V5 **trên DB hiện có**, cấu hình DB qua biến môi trường, phân quyền ADMIN/STAFF, quy tắc doanh thu và kết quả/giới hạn kiểm thử. Không import lại schema v4 để cập nhật.
 
