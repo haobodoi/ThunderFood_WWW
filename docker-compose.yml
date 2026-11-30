@@ -3,6 +3,17 @@
 name: thunderfood
 
 services:
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.36.0
+    profiles: [docs]
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./backend/openapi.yaml:/usr/share/nginx/html/openapi.yaml:ro
+    environment:
+      URL: /openapi.yaml
+      SUPPORTED_SUBMIT_METHODS: "[]"
+
   db:
     image: mariadb:11.4
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
