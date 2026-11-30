@@ -45,6 +45,7 @@ services:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_RAG_ENABLED: ${AI_RAG_ENABLED:-false}
+      SPRING_AI_OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       QDRANT_HOST: qdrant
       SPRING_DATASOURCE_URL: jdbc:mariadb://db:3306/thunderfood
       SPRING_DATASOURCE_USERNAME: root
@@ -53,6 +54,8 @@ services:
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
       SEPAY_BANK_ACCOUNTS: ${SEPAY_BANK_ACCOUNTS:-}
       TZ: Asia/Ho_Chi_Minh
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - uploads:/app/uploads
     depends_on:

@@ -65,6 +65,23 @@ Giỏ hàng và đặt hàng tuân theo giờ mở cửa thật của quán (gi�
 docker compose exec db mariadb -uroot -p123456 thunderfood -e "UPDATE restaurant_opening_hours SET open_time='00:00:00', close_time='23:59:59'"
 ```
 
+### Tra cứu chính sách bằng vector (RAG)
+
+Với cấu hình mặc định `AI_RAG_ENABLED=false`, trợ lý tra cứu các tài liệu chính sách cục bộ. Để bật RAG, backend dùng Ollama để tạo vector cho các đoạn tài liệu rồi lưu vào Qdrant.
+
+**Chạy Ollama trong Docker.** Từ thư mục gốc, chạy các lệnh sau.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama list
+```
+
+Cấu hình này bật `AI_RAG_ENABLED=true`. Lần đầu, container `ollama-pull` tải model `nomic-embed-text` (khoảng 274 MB) vào volume `ollama-models`. Khi model sẵn sàng, backend gọi `http://ollama:11434` qua mạng nội bộ Docker để tạo vector và nạp tài liệu vào Qdrant. Phần sinh câu trả lời vẫn dùng Anthropic khi có API key. [Thông tin model](https://ollama.com/library/nomic-embed-text)
+
+Để dừng stack và giữ model cho lần sau, chạy `docker compose -f docker-compose.yml -f docker-compose.ollama.yml down`.
+
+**Dùng Ollama đang chạy trên máy host.** Tải model bằng `ollama pull nomic-embed-text`, đặt `AI_RAG_ENABLED=true` trong `.env`, rồi chạy `docker compose up -d --build` với cấu hình thường. Backend mặc định truy cập `http://host.docker.internal:11434`. Trên Linux, Compose ánh xạ tên này tới `host-gateway`. Đặt `OLLAMA_HOST` của dịch vụ Ollama thành địa chỉ host mà Docker truy cập được (ví dụ IP của cầu nối Docker, cổng 11434) rồi khởi động lại Ollama. Nếu Ollama chạy trên máy khác, đặt `OLLAMA_BASE_URL` trong `.env` thành URL mà container backend kết nối được.
+
 ### Bằng IntelliJ IDEA
 
 Mở **thư mục gốc của repo**, không mở riêng `backend/`. IntelliJ tự nhận backend là module Maven, dùng JDK 21 (cần có sẵn JDK 21 trên máy) và bỏ qua `_old_v1/`, `node_modules/`, `target/`. Nếu chưa thấy module `thunderfood-backend`, bấm **Sync** trong cửa sổ Maven.
@@ -251,6 +268,6 @@ Script kiểm tra datadir và cổng trước khi reset schema thử nghiệm. B
 
 Đặt hàng và thanh toán có script riêng, cùng cách chuẩn bị: `python backend/tests/order_payment_smoke.py --reset-disposable-db`.
 
-Từ thư mục `backend/`, chạy `mvn test` với JDK 21 để kiểm tra cả bộ test backend. Để chỉ chạy controller test cho đặt hàng và thanh toán, dùng `mvn "-Dtest=*OrderControllerTest,Sepay*ControllerTest" test`. Các test dùng MockMvc, cấu hình Spring Security của ứng dụng và khóa SePay thử nghiệm. Tầng nghiệp vụ được mock nên có thể chạy độc lập với MariaDB và SePay.
+Docker đóng gói backend với `-DskipTests`. Từ thư mục `backend/`, chạy `mvn test` với JDK 21 để kiểm tra cả bộ test backend. Để chỉ chạy controller test cho đặt hàng và thanh toán, dùng `mvn "-Dtest=*OrderControllerTest,Sepay*ControllerTest" test`. Các test dùng MockMvc, cấu hình Spring Security của ứng dụng và khóa SePay thử nghiệm. Tầng nghiệp vụ được mock nên có thể chạy độc lập với MariaDB và SePay.
 
 Để kiểm tra webhook SePay trên DB riêng, khởi động backend với khóa thử nghiệm trong `SEPAY_WEBHOOK_SECRET` và `SEPAY_BANK_ACCOUNTS=970422:0123456789`. Chạy `python backend/tests/sepay_smoke.py --reset-disposable-db` với cùng khóa thử nghiệm. Script ký payload theo định dạng của SePay và kiểm tra cập nhật qua API thật.
