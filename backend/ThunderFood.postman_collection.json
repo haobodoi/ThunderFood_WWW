@@ -972,6 +972,33 @@
               }
             }
           ]
+        },
+        {
+          "name": "Theo dõi sự kiện đơn hàng của khách (SSE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": "{{baseUrl}}/api/customer/orders/events",
+            "description": "Đăng nhập bằng tài khoản khách và đặt biến môi trường orderStream=customer trước khi bấm Send. Giữ tab mở và thay đổi một đơn của tài khoản đó ở tab khác. Sự kiện order chứa orderId và created. Bấm Cancel để đóng kết nối."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"orderStream\") !== \"customer\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1853,6 +1880,33 @@
                   "    const data = pm.response.json();",
                   "    pm.expect(data.items).to.be.an(\"array\");",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Theo dõi sự kiện đơn hàng của đối tác (SSE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": "{{baseUrl}}/api/partner/orders/events",
+            "description": "Đăng nhập bằng tài khoản đối tác và đặt biến môi trường orderStream=partner trước khi bấm Send. Giữ tab mở và thay đổi một đơn của tài khoản đó ở tab khác. Sự kiện order chứa orderId và created. Bấm Cancel để đóng kết nối."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"orderStream\") !== \"partner\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }

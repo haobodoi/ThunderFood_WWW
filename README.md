@@ -304,3 +304,5 @@ newman run backend/ThunderFood.postman_collection.json --bail \
   --env-var "baseUrl=http://127.0.0.1:15173" --env-var "paymentMode=mock" \
   --env-var "sepayMockToken=thunderfood-local"
 ```
+
+**Theo dõi đơn theo thời gian thực.** Runner mặc định bỏ qua hai request SSE để hoàn thành lượt chạy. Trong Postman, đăng nhập đúng vai trò, đặt biến môi trường `orderStream=customer` hoặc `orderStream=partner`, rồi bấm **Send** ở request SSE tương ứng trong `Order` hoặc `Partner`. Thay đổi đơn của tài khoản này từ một tab hoặc phiên khác để xem sự kiện `order` chứa `orderId` và `created`. Đóng stream và xóa biến `orderStream` trước khi chạy lại toàn bộ collection.
