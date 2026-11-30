@@ -67,7 +67,7 @@ docker compose exec db mariadb -uroot -p123456 thunderfood -e "UPDATE restaurant
 
 ### Bằng IntelliJ IDEA
 
-Mở **thư mục gốc của repo**, không mở riêng `backend/`. IntelliJ tự nhận backend là module Maven, dùng JDK 21 (cần có sẵn JDK 21 trên máy) và bỏ qua `_old_v1/`, `node_modules/`, `target/`. Nếu chưa thấy module `thunderfood-backend`, bấm **Sync** trong cửa sổ Maven.
+Mở **thư mục gốc của repo**, không mở riêng `backend/`. IntelliJ tự nhận backend là module Maven, dùng JDK 21 (cần có sẵn JDK 21 trên máy) và bỏ qua `node_modules/`, `target/`. Nếu chưa thấy module `thunderfood-backend`, bấm **Sync** trong cửa sổ Maven.
 
 Thanh Run có sẵn: **Backend** (dùng DB trong `application.properties`), **Backend (DB Docker)** (dùng DB của `docker compose up -d db` ở cổng 3307) và **Frontend** (Vite ở cổng 5173, cần `npm install` trong `frontend/` trước). Backend cần cổng 8080 còn trống. Nếu stack Docker đang chạy thì container `frontend` đang giữ cổng 5173, nên dừng nó trước khi chạy Frontend: `docker compose stop frontend backend`.
 
