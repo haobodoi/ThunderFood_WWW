@@ -340,6 +340,250 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/partner/orders/events:
+    get:
+      tags:
+        - Đơn hàng của quán
+      operationId: partnerOrderEvents
+      summary: Theo dõi thay đổi đơn hàng
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Luồng SSE phát sự kiện order sau khi lưu thay đổi cho đơn
+        thuộc quán của đối tác đang đăng nhập. Trường data chứa orderId và created. Khi created là true, đây là
+        đơn vừa tạo. Kết nối nhận comment ping khoảng 25 giây một lần và hết hạn sau 5 phút.
+      responses:
+        '200':
+          description: Luồng sự kiện đã mở.
+          headers:
+            X-Accel-Buffering:
+              schema:
+                type: string
+                enum:
+                  - 'no'
+              description: Tắt bộ đệm phản hồi tại proxy.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |+
+                :connected
+
+                event:order
+                data:{"orderId":17,"created":true}
+
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Tài khoản đã mở đủ 5 kết nối. Phản hồi rỗng.
+  /api/partner/orders:
+    get:
+      tags:
+        - Đơn hàng của quán
+      operationId: listPartnerOrders
+      summary: Liệt kê đơn của quán
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Sắp xếp theo thời gian tạo giảm dần rồi ID giảm dần. Khi
+        refunds=true, quán chỉ nhận các đơn CANCELLED hoặc REJECTED còn PAID, bất kể bộ lọc status.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: refunds
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 10000
+            default: 0
+          description: Chỉ số trang, bắt đầu từ 0. Mỗi trang chứa tối đa 10 đơn.
+      responses:
+        '200':
+          description: Trang đơn của quán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOrdersPage'
+        '400':
+          description: Bộ lọc hoặc số trang không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/orders/{id}/status:
+    patch:
+      tags:
+        - Đơn hàng của quán
+      operationId: updatePartnerOrderStatus
+      summary: Cập nhật trạng thái đơn của quán
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Quán xác nhận đơn COD từ PENDING sang CONFIRMED. Các bước
+        tiếp theo là PREPARING, DELIVERING và COMPLETED, theo đúng thứ tự. COD chuyển sang PAID khi hoàn tất. Để
+        từ chối đơn PENDING hoặc CONFIRMED, gửi REJECTED kèm lý do. Đơn đã thanh toán vẫn giữ PAID để xử lý hoàn
+        tiền.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID đơn hàng.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      responses:
+        '200':
+          description: Đã cập nhật. Phản hồi rỗng.
+        '400':
+          description: ID, trạng thái đích, bước chuyển hoặc lý do từ chối không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy đơn thuộc quán của đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/orders/{id}/confirm-payment:
+    post:
+      tags:
+        - Đơn hàng của quán
+      operationId: confirmPartnerOrderPayment
+      summary: Xác nhận đã nhận chuyển khoản
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Áp dụng cho đơn ONLINE đang PENDING/UNPAID. Sau khi quán
+        đối soát thủ công, thanh toán chuyển sang PAID và đơn chuyển sang CONFIRMED.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID đơn hàng.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: Đã xác nhận thanh toán. Phản hồi rỗng.
+        '400':
+          description: ID sai định dạng hoặc đơn không còn chờ xác nhận chuyển khoản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy đơn thuộc quán của đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/partner/orders/{id}/refund:
+    post:
+      tags:
+        - Đơn hàng của quán
+      operationId: refundPartnerOrder
+      summary: Ghi nhận đã hoàn tiền
+      description: Yêu cầu vai trò RESTAURANT_PARTNER. Quán ghi nhận hoàn tiền thủ công cho đơn CANCELLED hoặc REJECTED
+        đang PAID. Thanh toán chuyển sang REFUNDED.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID đơn hàng.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: Đã ghi nhận hoàn tiền. Phản hồi rỗng.
+        '400':
+          description: ID sai định dạng hoặc đơn chưa đủ điều kiện hoàn tiền.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Chưa đăng nhập, phiên hết hạn hoặc đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản thiếu quyền truy cập hoặc token CSRF không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy đơn thuộc quán của đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     sessionCookie:
@@ -739,3 +983,107 @@ components:
           type: string
           minLength: 5
           maxLength: 500
+    PartnerOrder:
+      type: object
+      required:
+        - orderId
+        - orderCode
+        - restaurantName
+        - recipientName
+        - recipientPhone
+        - deliveryAddress
+        - note
+        - orderStatus
+        - paymentMethod
+        - paymentStatus
+        - subtotal
+        - deliveryFee
+        - totalAmount
+        - cancelReason
+        - createdAt
+        - transferContent
+        - items
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        orderCode:
+          type: string
+          example: TF-20261125-ABC234
+        restaurantName:
+          type: string
+        recipientName:
+          type: string
+        recipientPhone:
+          type: string
+        deliveryAddress:
+          type: string
+        note:
+          type: string
+          nullable: true
+        orderStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        paymentStatus:
+          $ref: '#/components/schemas/OrderPaymentStatus'
+        subtotal:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        deliveryFee:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        totalAmount:
+          type: number
+          description: Số tiền tính bằng đồng Việt Nam.
+        cancelReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Giờ địa phương Asia/Ho_Chi_Minh, theo ISO 8601, không kèm độ lệch UTC.
+          example: '2026-11-25T18:30:00'
+        transferContent:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+    PartnerOrdersPage:
+      type: object
+      required:
+        - items
+        - page
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerOrder'
+          maxItems: 10
+        page:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Tổng số đơn khớp bộ lọc, tính trên tất cả các trang.
+    UpdateOrderStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - CONFIRMED
+            - PREPARING
+            - DELIVERING
+            - COMPLETED
+            - REJECTED
+        reason:
+          type: string
+          maxLength: 500
+          description: Bắt buộc từ 5 đến 500 ký tự sau khi cắt khoảng trắng khi từ chối đơn.
+          nullable: true
