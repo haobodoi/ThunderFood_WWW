@@ -10,6 +10,7 @@ export default function BankStep({ registration, onSaved, onBack, api = partnerR
   const { bank, representative: rep } = registration;
   const isBusiness = rep.businessType && rep.businessType !== 'INDIVIDUAL';
   const suggestedHolder = foldName(rep.repFullName || '');
+  const suggestedBusiness = isBusiness ? foldName(rep.businessName || '') : '';
   const [form, setForm] = useState({
     bankName: bank.bankName ?? '',
     bankBranch: bank.bankBranch ?? '',
@@ -101,7 +102,9 @@ export default function BankStep({ registration, onSaved, onBack, api = partnerR
         label="Tên chủ tài khoản"
         htmlFor="bankAccountHolder"
         required
-        hint="Viết in hoa không dấu, trùng với tên người đại diện"
+        hint={isBusiness
+          ? 'Viết in hoa không dấu, trùng tên người đại diện hoặc tên hộ kinh doanh/doanh nghiệp'
+          : 'Viết in hoa không dấu, trùng với tên người đại diện'}
         error={errors.bankAccountHolder}
       >
         <input
@@ -120,6 +123,18 @@ export default function BankStep({ registration, onSaved, onBack, api = partnerR
             }}
           >
             Dùng tên người đại diện: {suggestedHolder}
+          </button>
+        )}
+        {suggestedBusiness && suggestedBusiness !== suggestedHolder && form.bankAccountHolder !== suggestedBusiness && (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              setForm((prev) => ({ ...prev, bankAccountHolder: suggestedBusiness }));
+              setErrors((prev) => ({ ...prev, bankAccountHolder: undefined }));
+            }}
+          >
+            Dùng tên đơn vị kinh doanh: {suggestedBusiness}
           </button>
         )}
       </FormRow>

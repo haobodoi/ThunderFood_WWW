@@ -260,7 +260,7 @@ export default function RestaurantMenuPage() {
               className={'tf-cat-tab' + (selectedCategory === String(cat.id) ? ' is-active' : '')}
               aria-pressed={selectedCategory === String(cat.id)}
               onClick={() => setSelectedCategory(String(cat.id))}>
-              {cat.categoryName} <span className="tf-cat-tab__count">({cat.itemCount ?? 0})</span>
+              {cat.categoryName}{cat.visible === false ? ' (Đang ẩn)' : ''} <span className="tf-cat-tab__count">({cat.itemCount ?? 0})</span>
             </button>
           ))}
           {uncategorizedCount > 0 && (
@@ -296,7 +296,13 @@ export default function RestaurantMenuPage() {
       </div>
 
       {activeCatObj && <div className="tf-partner-menu__category-actions">
-        <div><strong>{activeCatObj.categoryName}</strong><small>Thứ tự {activeCatObj.displayOrder ?? 0}</small></div>
+        <div>
+          <strong>{activeCatObj.categoryName}</strong>
+          <small>
+            Thứ tự {activeCatObj.displayOrder ?? 0}
+            {activeCatObj.visible === false ? ' · Đang bị quản trị viên ẩn khỏi trang khách' : ''}
+          </small>
+        </div>
         <div>
           <button type="button" className="btn btn--outline btn--sm"
             onClick={() => { setEditingCategory(activeCatObj); setCategoryModalOpen(true); }}>
