@@ -1,0 +1,95 @@
+# CD: sau khi CI đạt trên main, build image amd64, chép lên VPS demo bằng SSH rồi chạy deploy/vps/deploy.sh.
+# Chỉ triển khai backend + frontend; DB, .env và dữ liệu trên VPS giữ nguyên. Migration SQL mới chạy tay theo README.
+#
+# Secrets cần có (Settings → Secrets and variables → Actions, nên đặt trong environment "demo"):
+#   VPS_HOST         IP hoặc tên máy VPS
+#   VPS_USER         user SSH (có quyền docker)
+#   VPS_SSH_KEY      private key dành riêng cho CI (ed25519)
+#   VPS_KNOWN_HOSTS  kết quả `ssh-keyscan -t ed25519 <VPS_HOST>`
+# Variable tùy chọn: DEMO_URL (vd. https://thunderfood.cunpoi.tech) để kiểm tra sau triển khai.
+name: Deploy demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy lên VPS demo
+    needs: ci
+    runs-on: ubuntu-latest
+    environment:
+      name: demo
+      url: ${{ vars.DEMO_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/amd64
+          tags: thunderfood-backend:demo
+          load: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          platforms: linux/amd64
+          tags: thunderfood-frontend:demo
+          load: true
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Đóng gói image
+        run: docker save thunderfood-backend:demo thunderfood-frontend:demo | gzip -1 > images.tar.gz
+
+      - name: Cấu hình SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Chép image và cấu hình lên VPS
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          ssh -o BatchMode=yes "$TARGET" 'mkdir -p /opt/thunderfood/backend/database'
+          rsync -a --partial --timeout=120 -e "ssh -o BatchMode=yes -o ServerAliveInterval=15" \
+            images.tar.gz docker-compose.yml deploy/vps/docker-compose.override.yml deploy/vps/deploy.sh \
+            "$TARGET:/opt/thunderfood/"
+          rsync -a -e "ssh -o BatchMode=yes" backend/database/thunderfood_final.sql \
+            "$TARGET:/opt/thunderfood/backend/database/"
+
+      - name: Triển khai
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: ssh -o BatchMode=yes -o ServerAliveInterval=15 "$TARGET" 'bash /opt/thunderfood/deploy.sh'
+
+      - name: Kiểm tra qua tên miền
+        if: vars.DEMO_URL != ''
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: |
+          curl -fsS -o /dev/null -A 'thunderfood-deploy-check/1.0' "$DEMO_URL/"
+          curl -fsS -o /dev/null -A 'thunderfood-deploy-check/1.0' "$DEMO_URL/api/restaurants"
