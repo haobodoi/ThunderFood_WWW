@@ -4,7 +4,7 @@
 
 File cần chạy: **`backend/database/thunderfood_final.sql`**.
 
-File đã chứa schema v4, migration quản trị V5, SePay V6, cập nhật hồ sơ quán V7, chống gửi trùng checkout V8, vai trò STAFF, trigger lịch sử đơn/snapshot danh mục và toàn bộ dữ liệu mẫu. File không có `DROP DATABASE`; lệnh `CREATE DATABASE` sẽ thất bại nếu `thunderfood` đã tồn tại. Công cụ import phải **dừng ngay khi có lỗi**, không dùng `--force` để tiếp tục. Với DB đang làm việc, chỉ chạy các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**; V7 chỉ chạy một lần. Xem [hướng dẫn migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có) và [cách bật SePay](README.md#bật-xác-nhận-qua-sepay).
+File đã chứa schema v4, migration quản trị V5, SePay V6, cập nhật hồ sơ quán V7, chống gửi trùng checkout V8, vai trò STAFF, trigger lịch sử đơn/snapshot danh mục và toàn bộ dữ liệu mẫu. File không có `DROP DATABASE`; lệnh `CREATE DATABASE` sẽ thất bại nếu `thunderfood` đã tồn tại. Công cụ import phải **dừng ngay khi có lỗi**, không dùng `--force` để tiếp tục. Với DB đang làm việc, chỉ chạy các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**; V7 chỉ chạy một lần. Xem [hướng dẫn migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có) và [cách bật SePay](../README.md#bật-xác-nhận-qua-sepay).
 
 Từ thư mục gốc dự án, mở MariaDB CLI:
 
@@ -40,7 +40,7 @@ Hoặc dùng terminal, đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo DB c�
 
 | Cấu hình | Backend chạy trên máy | Backend chạy trong Compose |
 | --- | --- | --- |
-| DB | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; file mẫu trỏ DB Docker ở `localhost:3307`, DB local thường ở `3306` | Compose truyền `SPRING_DATASOURCE_*`, kết nối `db:3306`; dùng `DB_PASSWORD` làm mật khẩu |
+| DB | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; file mẫu trỏ DB Docker ở `localhost:3307`, DB local thường ở `3306` | Compose truyền `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, kết nối `db:3306` |
 | Ảnh tải lên | `APP_UPLOAD_DIR` hoặc `uploads/` theo thư mục chạy | `/app/uploads`, lưu trên volume `uploads` |
 | Model chat | `ANTHROPIC_API_KEY`; để trống dùng trả lời dự phòng | Cùng biến; Compose truyền vào backend |
 | RAG | `AI_RAG_ENABLED=false` mặc định; Qdrant dùng `QDRANT_HOST`/`QDRANT_PORT` | Mặc định tắt; Qdrant trong mạng nội bộ là `qdrant:6334` |
@@ -49,9 +49,9 @@ Hoặc dùng terminal, đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo DB c�
 
 Biến môi trường của hệ điều hành được ưu tiên hơn `.env`; các biến `SPRING_DATASOURCE_*` ghi đè cấu hình `DB_*`. `OLLAMA_BASE_URL` là biến của Compose, không tự đổi endpoint khi chạy Java trực tiếp. Cổng `DB_PORT` là cổng host; container backend vẫn dùng `db:3306`. Đổi `DB_PASSWORD` không tự cập nhật tài khoản trong volume MariaDB đã có dữ liệu.
 
-**F09a còn chờ ở nhánh hiện tại:** `application.properties` vẫn có fallback mật khẩu DB theo máy cá nhân. Luôn đặt `DB_PASSWORD`/`SPRING_DATASOURCE_PASSWORD` rõ ràng; không dựa vào fallback đó. Sau khi QAnh sửa, cập nhật mục này theo cấu hình đã merge.
+**F09a đã áp dụng:** `application.properties` lấy mật khẩu từ `DB_PASSWORD`, không có mật khẩu mặc định theo máy cá nhân. Đặt `DB_PASSWORD` trong `.env` hoặc biến môi trường; `SPRING_DATASOURCE_PASSWORD` vẫn có thể ghi đè khi cần.
 
-**F10:** Compose dùng `qdrant/qdrant:v1.13.6` với volume riêng. Cần xác minh nạp và truy vấn tài liệu RAG trên môi trường riêng. Cách chạy Ollama host hoặc trong Docker nằm ở [README](README.md#tra-cứu-chính-sách-bằng-vector-rag).
+**F10:** Compose dùng `qdrant/qdrant:v1.13.6` với volume riêng. Cần xác minh nạp và truy vấn tài liệu RAG trên môi trường riêng. Cách chạy Ollama host hoặc trong Docker nằm ở [README](../README.md#tra-cứu-chính-sách-bằng-vector-rag).
 
 ## Tài khoản demo của bản FINAL
 

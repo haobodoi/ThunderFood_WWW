@@ -41,7 +41,7 @@ Giữ React 18/Vite, Spring Boot 3.5.6/Java 21, Spring Security session + CSRF, 
 
 ## Migration trên database hiện có
 
-Backend dùng `ddl-auto=none`, không tự tạo hoặc nâng cấp schema. Cài mới dùng duy nhất [thunderfood_final.sql](backend/database/thunderfood_final.sql) trên database chưa tồn tại. DB đã có dữ liệu chỉ áp dụng các migration **còn thiếu** theo thứ tự **V5 → V6 → V7 → V8** trước khi khởi động mã mới:
+Backend dùng `ddl-auto=none`, không tự tạo hoặc nâng cấp schema. Cài mới dùng duy nhất [thunderfood_final.sql](../backend/database/thunderfood_final.sql) trên database chưa tồn tại. DB đã có dữ liệu chỉ áp dụng các migration **còn thiếu** theo thứ tự **V5 → V6 → V7 → V8** trước khi khởi động mã mới:
 
 | Migration | Nội dung | Lưu ý áp dụng |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Trong CLI container, chạy `SOURCE /tmp/<tên-migration>.sql;` cho từng migra
 
 ## Khởi động và tài khoản
 
-Backend đọc `.env` ở thư mục chạy/thư mục cha cùng các biến `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; biến môi trường được ưu tiên hơn file, các biến Spring chuẩn `SPRING_DATASOURCE_*` vẫn có thể ghi đè. **F09a chưa được merge ở nhánh hiện tại:** `application.properties` còn fallback mật khẩu theo máy cá nhân; phải đặt mật khẩu rõ ràng như ví dụ dưới, không dựa vào fallback. File mẫu dùng mật khẩu demo `123456`; không lưu mật khẩu thật/API key trong source. Bảng cấu hình và trạng thái F09a/F10 nằm trong [FINAL_SETUP.md](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ).
+Backend đọc `.env` ở thư mục chạy/thư mục cha cùng các biến `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; biến môi trường được ưu tiên hơn file, các biến Spring chuẩn `SPRING_DATASOURCE_*` vẫn có thể ghi đè. **F09a đã áp dụng:** `application.properties` không chứa mật khẩu mặc định theo máy cá nhân; đặt `DB_PASSWORD` trong `.env` hoặc biến môi trường như ví dụ dưới. File mẫu dùng mật khẩu demo `123456`; không lưu mật khẩu thật/API key trong source. Bảng cấu hình và trạng thái F09a/F10 nằm trong [FINAL_SETUP.md](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ).
 
 Ví dụ PowerShell tại thư mục gốc, với JDK 21/Maven trong PATH:
 
@@ -135,7 +135,7 @@ Chạy các lệnh Python từ thư mục gốc sau khi đã khởi động Mari
 
 CSV xuất UTF-8 có BOM, dùng nhãn tiếng Việt. Dòng `Doanh thu món (VND - không gồm phí giao)` có ba cột nhãn/kỳ này/kỳ trước; smoke test đối chiếu cả hai số tiền với API, giữ kiểm tra loại nội dung CSV và `Cache-Control: no-store`.
 
-Vite hỗ trợ `VITE_API_PROXY=http://127.0.0.1:18081` để mở giao diện với backend kiểm thử. Mặc định vẫn proxy tới 8080. Bộ webhook riêng là `backend/tests/sepay_smoke.py`, cần backend và script dùng cùng khóa SePay thử nghiệm; xem [README](README.md#bật-xác-nhận-qua-sepay). Không dùng khóa hoặc tài khoản ngân hàng thật cho fixture.
+Vite hỗ trợ `VITE_API_PROXY=http://127.0.0.1:18081` để mở giao diện với backend kiểm thử. Mặc định vẫn proxy tới 8080. Bộ webhook riêng là `backend/tests/sepay_smoke.py`, cần backend và script dùng cùng khóa SePay thử nghiệm; xem [README](../README.md#bật-xác-nhận-qua-sepay). Không dùng khóa hoặc tài khoản ngân hàng thật cho fixture.
 
 ### Kết quả chạy lại ngày 30/11/2026
 
@@ -163,6 +163,6 @@ Thành phần chính:
 - Frontend: `pages/admin/Admin*`, danh sách/chi tiết duyệt quán, `api/adminApi.js`, `styles/admin.css`, routing, sidebar theo quyền; tái sử dụng form/modal và các component đơn hàng.
 - Migration, Docker init, unit/integration tests và cấu hình DB theo biến môi trường.
 
-ThunderFood là nền tảng nhiều quán, mỗi quán quy định phí giao. ADMIN và chủ quán có quyền đối soát tiền thủ công. Tài khoản đã liên kết có thể xác nhận thanh toán tự động qua [SePay Webhooks](README.md#bật-xác-nhận-qua-sepay). Chủ quán chuyển khoản hoàn tiền rồi ghi nhận kết quả trên ứng dụng.
+ThunderFood là nền tảng nhiều quán, mỗi quán quy định phí giao. ADMIN và chủ quán có quyền đối soát tiền thủ công. Tài khoản đã liên kết có thể xác nhận thanh toán tự động qua [SePay Webhooks](../README.md#bật-xác-nhận-qua-sepay). Chủ quán chuyển khoản hoàn tiền rồi ghi nhận kết quả trên ứng dụng.
 
 Nguồn đối chiếu cơ chế filter/phân quyền: [Spring Security 6.5 — Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/6.5/servlet/authorization/authorize-http-requests.html).
