@@ -72,7 +72,7 @@ public class OrderPaymentService {
 
     @Transactional
     public void reconcileSepay(SepayTransfer transfer) {
-        if (!"in".equals(transfer.transferType()) || (transfer.subAccount() != null && !transfer.subAccount().isBlank())) return;
+        if (!"in".equals(transfer.transferType()) || !sepay.accepts(transfer.subAccount())) return;
         var code = transfer.orderCode();
         if (code.isEmpty()) return;
         var order = orders.findWithLockByOrderCode(code.get()).orElse(null);
