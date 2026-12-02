@@ -2,48 +2,55 @@
 
 Backend dùng **Spring Boot 3.5.6 (Java 21) + Spring Security + Spring Data JPA + MariaDB**, frontend dùng **React 18 + Vite**.
 
-**Bản cài mới đầy đủ** gộp schema v4, migration V5–V8 và dữ liệu mẫu lớn (20.001 đơn / 60.002 dòng món). Chỉ cần import [thunderfood_final.sql](backend/database/thunderfood_final.sql) trên database mới. Database hiện có chỉ áp dụng các migration còn thiếu theo thứ tự, không import lại FINAL. Xem hướng dẫn và tài khoản trong [FINAL_SETUP.md](FINAL_SETUP.md). Thống kê đối tác ở `/partner/statistics` hỗ trợ lọc quán, khoảng ngày và CSV.
+**Bản cài mới đầy đủ** gộp schema v4, migration V5–V8 và dữ liệu mẫu lớn (20.001 đơn / 60.002 dòng món). Chỉ cần import [thunderfood_final.sql](backend/database/thunderfood_final.sql) trên database mới. Database hiện có chỉ áp dụng các migration còn thiếu theo thứ tự, không import lại FINAL. Xem hướng dẫn và tài khoản trong [FINAL_SETUP.md](docs/FINAL_SETUP.md). Thống kê đối tác ở `/partner/statistics` hỗ trợ lọc quán, khoảng ngày và CSV.
 
-Đã có:
-- **Tài khoản:** đăng ký, đăng nhập (email hoặc số điện thoại), đăng xuất; bốn vai trò CUSTOMER, RESTAURANT_PARTNER, ADMIN và STAFF. Đăng ký công khai chỉ tạo khách hàng hoặc đối tác; ADMIN tạo tài khoản nội bộ ADMIN/STAFF.
-- **Đăng ký quán cho đối tác:** quy trình 5 bước giống ShopeeFood, lưu nháp theo từng bước.
-- **Duyệt quán cho Admin:** duyệt hoặc từ chối hồ sơ kèm lý do.
+## Các phân hệ
 
+| Phần phụ trách | Thành viên | Nội dung chính |
+| --- | --- | --- |
+| Tài khoản, xác thực, CSDL và chat AI | QAnh | Đăng ký/đăng nhập, session + CSRF, tài khoản, schema và trợ lý AI |
+| Giỏ hàng và đánh giá | Minh | Giỏ món, đánh giá, phản hồi và báo cáo đánh giá |
+| Đặt hàng và thanh toán | Hoàng | Checkout, trạng thái đơn, COD, VietQR và đối soát SePay |
+| Nhà hàng và món ăn | Công | Hồ sơ quán, giờ mở cửa, thực đơn và danh mục |
+| Quản trị và thống kê | Hảo | Vận hành Admin/Staff, phân quyền, dashboard, biểu đồ và CSV |
+
+Xem [phân công và bản đồ mã nguồn](docs/TEAM.md) để mở đúng controller, service và màn hình của từng phần.
+
+## Tài liệu
+
+| Cần tìm | Tài liệu |
+| --- | --- |
+| Cài đặt, tài khoản demo và thống kê đối tác | [FINAL_SETUP](docs/FINAL_SETUP.md) |
+| Phân quyền, công thức thống kê và bàn giao Admin | [ADMIN_HANDOVER](docs/ADMIN_HANDOVER.md) |
+| Phân công nhóm và mã nguồn theo chức năng | [TEAM](docs/TEAM.md) |
+| Thành phần và quy tắc giao diện | [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) |
+| Triển khai demo và CI/CD | [VPS](deploy/vps/README.md) |
+| Hợp đồng REST API | [OpenAPI](backend/openapi.yaml) |
+| Bộ request thử API | [Postman](backend/ThunderFood.postman_collection.json) |
+
+## Cấu trúc repository
+
+```text
+ThunderFood_WWW/
+├── .github/workflows/       # CI và triển khai demo
+├── .run/                   # Cấu hình chạy dùng chung cho IntelliJ
+├── backend/
+│   ├── database/            # SQL cài mới, migration và dữ liệu demo
+│   ├── src/main/           # Spring Boot API và tài nguyên
+│   ├── src/test/           # Kiểm thử Java
+│   ├── tests/              # Smoke test API/DB
+│   └── openapi.yaml        # Hợp đồng API
+├── frontend/
+│   ├── public/             # Favicon và tài nguyên công khai
+│   ├── src/                # React: api, pages, components, context
+│   └── tests/              # Kiểm thử frontend
+├── docs/                   # Cài đặt, bàn giao, phân công, thiết kế
+├── deploy/vps/             # Cấu hình và script triển khai demo
+├── .env.example            # Cấu hình mẫu; sao chép thành .env để chạy
+└── docker-compose*.yml     # Stack thường, Ollama và SePay mock
 ```
-ThunderFood/
-├── backend/                               # Spring Boot REST API – cổng 8080
-│   ├── database/thunderfood_final.sql     # Cài mới: schema v4 + V5–V8 + dữ liệu demo
-│   └── src/main/java/vn/edu/iuh/fit/thunderfood/
-│       ├── config/       SecurityConfig, WebConfig (phục vụ ảnh công khai /uploads/public/**)
-│       ├── controller/   AuthController, PartnerRestaurantController, AdminRestaurantController,
-│       │                 FileController, MetaController
-│       ├── dto/          RegisterRequestDto, UserResponseDto, AuthStatusDto, UserDetailsDto, ApiErrorDto,
-│       │                 RestaurantBasicDto, RestaurantRepresentativeDto, RestaurantBankDto, RestaurantDetailsDto,
-│       │                 OpeningHourDto, RestaurantRegistrationDto, RestaurantSummaryDto, TagDto, ...
-│       ├── entity/       UserEntity, RoleEntity, RestaurantEntity, OpeningHourEntity, TagEntity
-│       ├── enums/        AccountStatusEnum, RoleCodeEnum, AccountTypeEnum, RestaurantStatusEnum,
-│       │                 BusinessTypeEnum, TagTypeEnum, UploadKindEnum
-│       ├── exception/    FieldValidationException, BusinessException, ResourceNotFoundException
-│       ├── handler/      GlobalExceptionHandler, SecurityHandler (trả JSON thay vì redirect)
-│       ├── repository/   UserRepository, RoleRepository, RestaurantRepository, TagRepository
-│       ├── service/      MyUserDetailsService, AuthService, RestaurantRegistrationService,
-│       │                 RestaurantReviewService, FileStorageService, MetaService
-│       └── util/         InputNormalizerUtil, ProvinceUtil (34 tỉnh/thành sau 01/07/2025)
-└── frontend/                              # React + Vite – cổng 5173
-    └── src/
-        ├── api/          baseApi (axios + cookie + CSRF), authApi, partnerRestaurantApi,
-        │                 adminRestaurantApi, fileApi, metaApi
-        ├── components/   Navbar, Stepper, FormRow, ImageUpload, ChipSelect, OpeningHoursEditor,
-        │                 RestaurantSummary, StatusBadge, Modal, ...
-        ├── context/      AuthContext
-        ├── hooks/        useRegistrationOptions
-        ├── layouts/      PublicLayout, DashboardLayout
-        ├── routes/       ProtectedRoute, GuestRoute
-        ├── utils/        roleUtils, restaurantUtils, bankUtils
-        └── pages/        HomePage, LoginPage, RegisterPage, customer/CustomerHomePage,
-                          partner/MyRestaurantsPage, partner/RestaurantRegisterPage, partner/steps/*Step,
-                          admin/AdminHomePage, admin/RestaurantReviewListPage, admin/RestaurantReviewDetailPage
-```
+
+`out/`, `target/`, `dist/`, `node_modules/`, ảnh upload và cấu hình cá nhân được Git bỏ qua. Mã frontend được chỉnh trong `frontend/src/`; tài liệu học/xuất riêng đặt trong `output/`.
 
 ## Chạy project
 
@@ -61,7 +68,7 @@ docker compose down              # dừng, giữ dữ liệu
 
 MariaDB mở ở `127.0.0.1:3307` (`root` / `123456`) để xem bằng HeidiSQL/DBeaver. Đổi cổng hoặc mật khẩu bằng biến `WEB_PORT`, `DB_PORT`, `DB_PASSWORD`. Sau khi sửa code, chạy lại lệnh `up -d --build`.
 
-Volume DB mới tự nạp **một file FINAL**; volume đã có dữ liệu không tự chạy migration. Xem [hướng dẫn nâng cấp](ADMIN_HANDOVER.md#migration-trên-database-hiện-có). Đổi `DB_PASSWORD` trong `.env` không tự đổi mật khẩu tài khoản MariaDB trong volume đã tồn tại; cần dùng mật khẩu hiện có hoặc đổi bằng MariaDB trước. `docker compose down` giữ dữ liệu; không dùng `down -v` để nâng cấp.
+Volume DB mới tự nạp **một file FINAL**; volume đã có dữ liệu không tự chạy migration. Xem [hướng dẫn nâng cấp](docs/ADMIN_HANDOVER.md#migration-trên-database-hiện-có). Đổi `DB_PASSWORD` trong `.env` không tự đổi mật khẩu tài khoản MariaDB trong volume đã tồn tại; cần dùng mật khẩu hiện có hoặc đổi bằng MariaDB trước. `docker compose down` giữ dữ liệu; không dùng `down -v` để nâng cấp.
 
 Giỏ hàng và đặt hàng tuân theo giờ mở cửa thật của quán (giờ Việt Nam). Bản FINAL đã đặt lịch demo mở cả ngày. Chỉ trên DB demo riêng, nếu cần mở cửa cả ngày cho mọi quán:
 
@@ -86,7 +93,7 @@ Cấu hình này bật `AI_RAG_ENABLED=true`. Lần đầu, container `ollama-pu
 
 **Dùng Ollama đang chạy trên máy host.** Tải model bằng `ollama pull nomic-embed-text`, đặt `AI_RAG_ENABLED=true` trong `.env`, rồi chạy `docker compose up -d --build` với cấu hình thường. Backend mặc định truy cập `http://host.docker.internal:11434`. Trên Linux, Compose ánh xạ tên này tới `host-gateway`. Đặt `OLLAMA_HOST` của dịch vụ Ollama thành địa chỉ host mà Docker truy cập được (ví dụ IP của cầu nối Docker, cổng 11434) rồi khởi động lại Ollama. Nếu Ollama chạy trên máy khác, đặt `OLLAMA_BASE_URL` trong `.env` thành URL mà container backend kết nối được.
 
-**Trạng thái cấu hình:** Compose dùng Qdrant `v1.13.6` (F10). Việc xác minh nạp và truy vấn tài liệu RAG vẫn còn chờ. Xem [cấu hình và phần còn chờ](FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ). Không cần key Anthropic khi chỉ dùng trả lời dự phòng; muốn sinh câu trả lời bằng model phải đặt `ANTHROPIC_API_KEY`.
+**Trạng thái cấu hình:** Compose dùng Qdrant `v1.13.6` (F10). Việc xác minh nạp và truy vấn tài liệu RAG vẫn còn chờ. Xem [cấu hình và phần còn chờ](docs/FINAL_SETUP.md#cấu-hình-môi-trường-và-phần-còn-chờ). Không cần key Anthropic khi chỉ dùng trả lời dự phòng; muốn sinh câu trả lời bằng model phải đặt `ANTHROPIC_API_KEY`.
 
 ### Bằng IntelliJ IDEA
 
@@ -98,7 +105,7 @@ Chạy class `ThunderFoodApplication` với JDK 21 và cấu hình DB trong `.en
 
 **Yêu cầu:** JDK 21, Maven (hoặc IntelliJ), Node.js 18+, MariaDB 10.6+.
 
-1. **Cài mới.** Chạy `backend/database/thunderfood_final.sql` trong HeidiSQL, DBeaver hoặc MariaDB CLI, dừng ngay khi có lỗi. Nếu `thunderfood` đã tồn tại, áp dụng các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**. V7 không có cơ chế chạy lại an toàn, chỉ chạy khi chưa áp dụng. Xem [migration](ADMIN_HANDOVER.md#migration-trên-database-hiện-có).
+1. **Cài mới.** Chạy `backend/database/thunderfood_final.sql` trong HeidiSQL, DBeaver hoặc MariaDB CLI, dừng ngay khi có lỗi. Nếu `thunderfood` đã tồn tại, áp dụng các migration còn thiếu theo thứ tự **V5 → V6 → V7 → V8**. V7 không có cơ chế chạy lại an toàn, chỉ chạy khi chưa áp dụng. Xem [migration](docs/ADMIN_HANDOVER.md#migration-trên-database-hiện-có).
 2. **Backend:** sao chép `.env.example` thành `.env` ở thư mục gốc (`cp .env.example .env`), sửa `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` theo MariaDB đang dùng, rồi chạy `ThunderFoodApplication`. `application.properties` không chứa mật khẩu mặc định nên không cần sửa source theo máy cá nhân. Với DB Docker mẫu ở 3307, chọn cấu hình **Backend (DB Docker)**.
    Ảnh tải lên được lưu trong thư mục `uploads/`, nằm trong thư mục làm việc của backend.
 3. **Frontend:**
@@ -169,7 +176,7 @@ Swagger UI đọc chung [đặc tả OpenAPI](backend/openapi.yaml): đơn hàng
 
 Để khởi động cả ứng dụng và Swagger UI, thêm `--profile docs` trước `up -d --build` trong lệnh chạy stack tương ứng.
 
-Phần quản trị/thống kê mới: xem [ADMIN_HANDOVER.md](ADMIN_HANDOVER.md) để chạy migration V5 **trên DB hiện có**, cấu hình DB qua biến môi trường, phân quyền ADMIN/STAFF, quy tắc doanh thu và kết quả/giới hạn kiểm thử. Không import lại schema v4 để cập nhật.
+Phần quản trị/thống kê mới: xem [ADMIN_HANDOVER.md](docs/ADMIN_HANDOVER.md) để chạy migration V5 **trên DB hiện có**, cấu hình DB qua biến môi trường, phân quyền ADMIN/STAFF, quy tắc doanh thu và kết quả/giới hạn kiểm thử. Không import lại schema v4 để cập nhật.
 
 | API | Quyền | Mô tả |
 |---|---|---|
