@@ -27,12 +27,15 @@ public class SepayConfiguration {
     private final byte[] mockAuthorization;
     private final Set<String> accounts;
     private final boolean mock;
+    private final boolean acceptSubAccounts;
 
     public SepayConfiguration(Clock clock, Environment environment, @Value("${app.sepay.webhook-secret}") String secret,
                               @Value("${app.sepay.bank-accounts}") String accounts,
-                              @Value("${app.sepay.mock-token}") String mockToken) {
+                              @Value("${app.sepay.mock-token}") String mockToken,
+                              @Value("${app.sepay.accept-sub-accounts:false}") boolean acceptSubAccounts) {
         this.clock = clock;
         this.mock = environment.matchesProfiles("sepay-mock");
+        this.acceptSubAccounts = acceptSubAccounts;
         this.secret = secret.isBlank() ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
         this.mockAuthorization = ("Apikey " + mockToken).getBytes(StandardCharsets.UTF_8);
         this.accounts = accounts.isBlank() ? Set.of() : Arrays.stream(accounts.split(",", -1))
@@ -53,6 +56,15 @@ public class SepayConfiguration {
 
     public boolean enabled() {
         return secret.length > 0;
+    }
+
+    /**
+     * Giao dịch vào tài khoản ảo (VA, trường subAccount) mặc định bị bỏ qua: luồng chính dùng tiền vào tài khoản chính.
+     * Bật SEPAY_ACCEPT_SUB_ACCOUNTS khi giao dịch tới qua VA, ví dụ giả lập ở Test mode của SePay luôn gắn VA.
+     * Giao dịch vẫn phải khớp số tài khoản chính, ngân hàng, số tiền và mã đơn.
+     */
+    public boolean accepts(String subAccount) {
+        return subAccount == null || subAccount.isBlank() || acceptSubAccounts;
     }
 
     public boolean mockEnabled() {

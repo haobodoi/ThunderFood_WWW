@@ -1,0 +1,75 @@
+# Ghi đè cho VPS dùng chung với MobiMart (2 vCPU / 4 GB).
+# - Image app build sẵn ở máy dev (amd64) rồi docker load, VPS không build.
+# - Không mở cổng nào ra host: Caddy của MobiMart (mạng mobimart_default) proxy vào frontend.
+# - RAG: Qdrant + Ollama (nomic-embed-text) chạy nội bộ, giới hạn RAM để không lấn MobiMart.
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []
+    mem_limit: 512m
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=192M"]
+
+  qdrant:
+    restart: unless-stopped
+    ports: !reset []
+    mem_limit: 256m
+
+  ollama:
+    image: &ollama-image ollama/ollama:0.40.19
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      OLLAMA_KEEP_ALIVE: "24h"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ollama-pull:
+    image: *ollama-image
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - ollama show nomic-embed-text >/dev/null 2>&1 || exec ollama pull nomic-embed-text
+
+  backend:
+    image: thunderfood-backend:demo
+    build: !reset null
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx640m -XX:+UseSerialGC"
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+    depends_on: !override
+      db:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      ollama-pull:
+        condition: service_completed_successfully
+
+  frontend:
+    image: thunderfood-frontend:demo
+    build: !reset null
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 64m
+    ports: !reset []
+    networks: [default, mobimart]
+
+networks:
+  mobimart:
+    external: true
+    name: mobimart_default
+
+volumes:
+  ollama-models:
