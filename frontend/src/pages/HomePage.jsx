@@ -29,7 +29,6 @@ export default function HomePage() {
     <section className="home-hero">
       <div className="container home-hero__grid">
         <div className="home-hero__copy">
-          <p className="home-hero__eyebrow">THUNDERFOOD · ĐỒ ĂN BẠN YÊU</p>
           <h1>Món ngon đang <span>ở rất gần.</span></h1>
           <p>Khám phá quán yêu thích, chọn món hợp khẩu vị và thưởng thức theo cách của bạn.</p>
           <form className="home-hero__search" onSubmit={handleSearch}>
