@@ -32,3 +32,19 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Generated IDE output and personal reports
+/out/
+/output/
+
+# Logs and tool caches
+*.log
+*.py[cod]
+.pytest_cache/
+.vite/
+coverage/
+
+# Editor temporary files
+*.swp
+*.swo
+*~
