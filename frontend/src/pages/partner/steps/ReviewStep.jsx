@@ -4,7 +4,15 @@ import { getErrorMessage } from '../../../api/baseApi.js';
 import RestaurantSummary from '../../../components/RestaurantSummary.jsx';
 import Alert from '../../../components/Alert.jsx';
 
-export default function ReviewStep({ registration, options, onEdit, onBack, onSubmitted, api = partnerRestaurantApi, submitLabel = 'Gửi đăng ký' }) {
+export default function ReviewStep({
+  registration,
+  options,
+  onEdit,
+  onBack,
+  onSubmitted,
+  api = partnerRestaurantApi,
+  submitLabel = 'Gửi đăng ký',
+}) {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

@@ -69,9 +69,7 @@ export default function BasicStep({ registration, options, onSaved, api = partne
     };
     setSaving(true);
     try {
-      const saved = registration
-        ? await api.updateBasic(registration.id, payload)
-        : await api.create(payload);
+      const saved = registration ? await api.updateBasic(registration.id, payload) : await api.create(payload);
       onSaved(saved, 2);
     } catch (error) {
       setErrors(getFieldErrors(error));
@@ -87,7 +85,12 @@ export default function BasicStep({ registration, options, onSaved, api = partne
       <h2 className="step-card__title">Thông tin quán cơ bản</h2>
       {serverError && <Alert type="error">{serverError}</Alert>}
 
-      <FormRow label="Tên quán" htmlFor="brandName" required error={errors.brandName || errors.specialty || errors.areaName}>
+      <FormRow
+        label="Tên quán"
+        htmlFor="brandName"
+        required
+        error={errors.brandName || errors.specialty || errors.areaName}
+      >
         <div className="name-parts">
           <input {...bind('brandName')} placeholder="Tên quán" maxLength={60} />
           <span className="name-parts__dash">-</span>

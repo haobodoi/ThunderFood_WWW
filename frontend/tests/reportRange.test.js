@@ -9,7 +9,8 @@ test('report dates must be present, real, ordered and within the API year limits
     { from: '2026-11-19', to: '2026-11-18' },
     { from: '1799-12-31', to: '1800-01-01' },
     { from: '2200-12-31', to: '2201-01-01' },
-  ]) assert.ok(reportRangeError(range));
+  ])
+    assert.ok(reportRangeError(range));
   assert.equal(reportRangeError({ from: '2026-11-19', to: '2026-11-19' }), '');
 });
 

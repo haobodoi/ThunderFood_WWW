@@ -15,8 +15,11 @@ export default function Modal({ title, children, footer, onClose, autoFocusInput
     const panel = panelRef.current;
     if (panel && !panel.contains(document.activeElement)) {
       const initial = autoFocusInput
-        ? (panel.querySelector('[autofocus], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled)')
-          || panel.querySelector('button:not(:disabled)') || panel)
+        ? panel.querySelector(
+            '[autofocus], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled)',
+          ) ||
+          panel.querySelector('button:not(:disabled)') ||
+          panel
         : panel;
       initial.focus();
     }
@@ -27,9 +30,11 @@ export default function Modal({ title, children, footer, onClose, autoFocusInput
         onCloseRef.current();
       }
       if (event.key !== 'Tab' || !panel) return;
-      const focusable = [...panel.querySelectorAll(
-        'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
-      )].filter((element) => element.getClientRects().length);
+      const focusable = [
+        ...panel.querySelectorAll(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((element) => element.getClientRects().length);
       if (!focusable.length) {
         event.preventDefault();
         panel.focus();
@@ -41,9 +46,11 @@ export default function Modal({ title, children, footer, onClose, autoFocusInput
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
       } else if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault(); last.focus();
+        event.preventDefault();
+        last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault(); first.focus();
+        event.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener('keydown', handleKey);
@@ -57,11 +64,23 @@ export default function Modal({ title, children, footer, onClose, autoFocusInput
   const content = (
     <div className="modal" role="presentation">
       <div className="modal__backdrop" onClick={onClose} />
-      <div className="modal__panel" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div
+        className="modal__panel"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
         <div className="modal__head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-btn icon-btn--ghost" onClick={onClose}
-            disabled={!onClose} aria-label="Đóng">
+          <button
+            type="button"
+            className="icon-btn icon-btn--ghost"
+            onClick={onClose}
+            disabled={!onClose}
+            aria-label="Đóng"
+          >
             <Icon name="x" size={18} />
           </button>
         </div>

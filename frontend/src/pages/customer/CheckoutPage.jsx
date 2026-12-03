@@ -25,7 +25,7 @@ function Checkout({ cartId }) {
     recipientName: user?.fullName || '',
     recipientPhone: user?.phone || '',
     deliveryAddress: user?.address || '',
-    note: ''
+    note: '',
   });
   const [method, setMethod] = useState('ONLINE');
   const [submitting, setSubmitting] = useState(false);
@@ -54,22 +54,33 @@ function Checkout({ cartId }) {
   useEffect(() => {
     active.current = true;
     load();
-    return () => { active.current = false; ++loadSequence.current; };
+    return () => {
+      active.current = false;
+      ++loadSequence.current;
+    };
   }, [load]);
 
-  if (loading) return <div className="container commerce-page">
-    <p role="status">Đang tải đơn hàng…</p>
-  </div>;
-  if (loadError) return <div className="container commerce-page">
-    <Alert type="error">{loadError}</Alert>
-    <Link className="btn btn--outline" to="/customer/cart">Về giỏ hàng</Link>
-  </div>;
+  if (loading)
+    return (
+      <div className="container commerce-page">
+        <p role="status">Đang tải đơn hàng…</p>
+      </div>
+    );
+  if (loadError)
+    return (
+      <div className="container commerce-page">
+        <Alert type="error">{loadError}</Alert>
+        <Link className="btn btn--outline" to="/customer/cart">
+          Về giỏ hàng
+        </Link>
+      </div>
+    );
 
-  const available = preview.items.filter(line => line.available);
-  const skipped = preview.items.filter(line => !line.available);
+  const available = preview.items.filter((line) => line.available);
+  const skipped = preview.items.filter((line) => !line.available);
   const chosen = preview.onlineAvailable ? method : 'COD';
-  const update = event => setForm(previous => ({ ...previous, [event.target.name]: event.target.value }));
-  const submit = async event => {
+  const update = (event) => setForm((previous) => ({ ...previous, [event.target.name]: event.target.value }));
+  const submit = async (event) => {
     event.preventDefault();
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -99,83 +110,114 @@ function Checkout({ cartId }) {
     }
   };
 
-  if (!available.length) return <div className="container commerce-page">
-    <h1>Đặt hàng</h1>
-    <Alert type="warning">Giỏ của {preview.restaurantName} chưa có món nào đặt được lúc này.</Alert>
-    <Link className="btn btn--outline" to="/customer/cart">Về giỏ hàng</Link>
-  </div>;
+  if (!available.length)
+    return (
+      <div className="container commerce-page">
+        <h1>Đặt hàng</h1>
+        <Alert type="warning">Giỏ của {preview.restaurantName} chưa có món nào đặt được lúc này.</Alert>
+        <Link className="btn btn--outline" to="/customer/cart">
+          Về giỏ hàng
+        </Link>
+      </div>
+    );
 
   const editingDisabled = submitting || uncertain;
-  return <div className="container commerce-page">
-    <h1>Đặt hàng</h1>
-    <form className="tf-checkout" onSubmit={submit} noValidate>
-      <div className="commerce-cart tf-checkout__form">
-        <h2>Thông tin giao hàng</h2>
-        <TextField
-          label="Người nhận"
-          name="recipientName"
-          value={form.recipientName}
-          onChange={update}
-          error={fieldErrors.recipientName}
-          autoComplete="name"
-          disabled={editingDisabled}
-        />
-        <TextField
-          label="Số điện thoại"
-          name="recipientPhone"
-          type="tel"
-          value={form.recipientPhone}
-          onChange={update}
-          error={fieldErrors.recipientPhone}
-          autoComplete="tel"
-          disabled={editingDisabled}
-        />
-        <TextField
-          label="Địa chỉ giao hàng"
-          name="deliveryAddress"
-          value={form.deliveryAddress}
-          onChange={update}
-          error={fieldErrors.deliveryAddress}
-          autoComplete="street-address"
-          disabled={editingDisabled}
-        />
-        <label className="commerce-field">Ghi chú cho quán (không bắt buộc)
-          <textarea name="note" maxLength={1000} rows={2} value={form.note} onChange={update} disabled={editingDisabled} />
-        </label>
-        <fieldset className="tf-pay-methods" disabled={editingDisabled}>
-          <legend>Phương thức thanh toán</legend>
-          {['ONLINE', 'COD'].map(value => <label key={value} className="tf-pay-method">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value={value}
-              checked={chosen === value}
-              disabled={value === 'ONLINE' && !preview.onlineAvailable}
-              onChange={() => setMethod(value)}
+  return (
+    <div className="container commerce-page">
+      <h1>Đặt hàng</h1>
+      <form className="tf-checkout" onSubmit={submit} noValidate>
+        <div className="commerce-cart tf-checkout__form">
+          <h2>Thông tin giao hàng</h2>
+          <TextField
+            label="Người nhận"
+            name="recipientName"
+            value={form.recipientName}
+            onChange={update}
+            error={fieldErrors.recipientName}
+            autoComplete="name"
+            disabled={editingDisabled}
+          />
+          <TextField
+            label="Số điện thoại"
+            name="recipientPhone"
+            type="tel"
+            value={form.recipientPhone}
+            onChange={update}
+            error={fieldErrors.recipientPhone}
+            autoComplete="tel"
+            disabled={editingDisabled}
+          />
+          <TextField
+            label="Địa chỉ giao hàng"
+            name="deliveryAddress"
+            value={form.deliveryAddress}
+            onChange={update}
+            error={fieldErrors.deliveryAddress}
+            autoComplete="street-address"
+            disabled={editingDisabled}
+          />
+          <label className="commerce-field">
+            Ghi chú cho quán (không bắt buộc)
+            <textarea
+              name="note"
+              maxLength={1000}
+              rows={2}
+              value={form.note}
+              onChange={update}
+              disabled={editingDisabled}
             />
-            <span>{PAYMENT_METHOD[value]}</span>
-          </label>)}
-          {!preview.onlineAvailable && <small>Quán chưa hỗ trợ VietQR cho đơn này.</small>}
-        </fieldset>
-      </div>
-      <aside className="tf-checkout__summary">
-        <h2>{preview.restaurantName}</h2>
-        <OrderLines items={available} />
-        {skipped.length > 0 && <Alert type="warning">
-          {skipped.length} dòng món không đặt được lúc này sẽ được giữ lại trong giỏ.
-        </Alert>}
-        <OrderTotals subtotal={preview.subtotal} fee={preview.deliveryFee} total={preview.totalAmount} />
-        {error && <Alert type="error">{error}</Alert>}
-        {uncertain && <Alert type="warning">
-          Chưa nhận được kết quả đặt hàng. Bấm thử lại để kiểm tra đơn vừa gửi hoặc <Link to="/customer/orders">xem đơn hàng</Link>.
-        </Alert>}
-        <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
-          {submitting ? 'Đang xử lý…' : uncertain ? 'Thử lại đơn vừa gửi' : chosen === 'ONLINE' ? 'Đặt hàng và thanh toán' : 'Đặt hàng'}
-        </button>
-        <button type="button" className="btn btn--ghost btn--block" disabled={submitting} onClick={() => navigate('/customer/cart')}>
-          Quay lại giỏ hàng
-        </button>
-      </aside>
-    </form>
-  </div>;
+          </label>
+          <fieldset className="tf-pay-methods" disabled={editingDisabled}>
+            <legend>Phương thức thanh toán</legend>
+            {['ONLINE', 'COD'].map((value) => (
+              <label key={value} className="tf-pay-method">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={value}
+                  checked={chosen === value}
+                  disabled={value === 'ONLINE' && !preview.onlineAvailable}
+                  onChange={() => setMethod(value)}
+                />
+                <span>{PAYMENT_METHOD[value]}</span>
+              </label>
+            ))}
+            {!preview.onlineAvailable && <small>Quán chưa hỗ trợ VietQR cho đơn này.</small>}
+          </fieldset>
+        </div>
+        <aside className="tf-checkout__summary">
+          <h2>{preview.restaurantName}</h2>
+          <OrderLines items={available} />
+          {skipped.length > 0 && (
+            <Alert type="warning">{skipped.length} dòng món không đặt được lúc này sẽ được giữ lại trong giỏ.</Alert>
+          )}
+          <OrderTotals subtotal={preview.subtotal} fee={preview.deliveryFee} total={preview.totalAmount} />
+          {error && <Alert type="error">{error}</Alert>}
+          {uncertain && (
+            <Alert type="warning">
+              Chưa nhận được kết quả đặt hàng. Bấm thử lại để kiểm tra đơn vừa gửi hoặc{' '}
+              <Link to="/customer/orders">xem đơn hàng</Link>.
+            </Alert>
+          )}
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+            {submitting
+              ? 'Đang xử lý…'
+              : uncertain
+                ? 'Thử lại đơn vừa gửi'
+                : chosen === 'ONLINE'
+                  ? 'Đặt hàng và thanh toán'
+                  : 'Đặt hàng'}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--block"
+            disabled={submitting}
+            onClick={() => navigate('/customer/cart')}
+          >
+            Quay lại giỏ hàng
+          </button>
+        </aside>
+      </form>
+    </div>
+  );
 }

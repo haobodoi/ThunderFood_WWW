@@ -27,8 +27,8 @@ export const NEXT_ACTION = {
   DELIVERING: { status: 'COMPLETED', label: 'Hoàn tất đơn' },
 };
 
-export const awaitingTransfer = order =>
+export const awaitingTransfer = (order) =>
   order.paymentMethod === 'ONLINE' && order.orderStatus === 'PENDING' && order.paymentStatus === 'UNPAID';
 
-export const needsRefund = order =>
+export const needsRefund = (order) =>
   ['REJECTED', 'CANCELLED'].includes(order.orderStatus) && order.paymentStatus === 'PAID';

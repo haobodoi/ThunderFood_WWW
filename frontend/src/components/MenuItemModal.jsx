@@ -138,7 +138,11 @@ export default function MenuItemModal({
               aria-describedby={fieldErrors.itemName ? 'menu-item-name-error' : undefined}
             />
           </div>
-          {fieldErrors.itemName && <p className="field__error" id="menu-item-name-error">{fieldErrors.itemName}</p>}
+          {fieldErrors.itemName && (
+            <p className="field__error" id="menu-item-name-error">
+              {fieldErrors.itemName}
+            </p>
+          )}
         </div>
 
         {/* Nhóm Danh Mục & Giá Tiền (2 Cột cân đối) */}
@@ -192,11 +196,13 @@ export default function MenuItemModal({
                 aria-invalid={Boolean(fieldErrors.price)}
                 aria-describedby={fieldErrors.price ? 'menu-item-price-error' : undefined}
               />
-              <span className="tf-menu-item-form__currency">
-                ₫
-              </span>
+              <span className="tf-menu-item-form__currency">₫</span>
             </div>
-            {fieldErrors.price && <p className="field__error" id="menu-item-price-error">{fieldErrors.price}</p>}
+            {fieldErrors.price && (
+              <p className="field__error" id="menu-item-price-error">
+                {fieldErrors.price}
+              </p>
+            )}
           </div>
         </div>
 
@@ -222,15 +228,13 @@ export default function MenuItemModal({
 
         {/* Hình Ảnh Món Ăn */}
         <div className="field" role="group" aria-labelledby="menu-item-image-label">
-          <div className="field__label" id="menu-item-image-label">Hình ảnh món ăn</div>
+          <div className="field__label" id="menu-item-image-label">
+            Hình ảnh món ăn
+          </div>
           <div className="tf-menu-item-form__image-row">
             <div className="tf-menu-item-form__preview">
               {imageUrl ? (
-                <img
-                  src={imageUrl}
-                  alt="Xem trước"
-                  className="tf-menu-item-form__preview-img"
-                />
+                <img src={imageUrl} alt="Xem trước" className="tf-menu-item-form__preview-img" />
               ) : (
                 <div className="tf-menu-item-form__preview-empty">
                   <Icon name="image" size={22} />
@@ -242,11 +246,15 @@ export default function MenuItemModal({
             <div className="tf-menu-item-form__upload">
               <div className="tf-menu-item-form__upload-actions">
                 <label
-                  className={'btn btn--outline btn--sm tf-menu-item-form__file-label' + (uploading || loading ? ' is-disabled' : '')}
+                  className={
+                    'btn btn--outline btn--sm tf-menu-item-form__file-label' +
+                    (uploading || loading ? ' is-disabled' : '')
+                  }
                 >
                   <Icon name="image" size={15} />
                   <span>{uploading ? 'Đang tải lên...' : 'Chọn file ảnh'}</span>
-                  <input name="menuItemImage"
+                  <input
+                    name="menuItemImage"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={handleImageFileChange}
@@ -304,9 +312,7 @@ export default function MenuItemModal({
         {/* Trạng Thái Còn Món / Hết Món */}
         <div className="tf-menu-item-form__status">
           <div>
-            <div className="tf-menu-item-form__status-title">
-              Trạng thái phục vụ
-            </div>
+            <div className="tf-menu-item-form__status-title">Trạng thái phục vụ</div>
             <div className="tf-menu-item-form__status-hint">
               {available ? 'Món đang sẵn sàng nhận đơn' : 'Món đang tạm hết, khách không thể chọn'}
             </div>
@@ -322,27 +328,16 @@ export default function MenuItemModal({
             <span className={`tf-switch__track ${available ? 'is-on' : ''}`}>
               <span className="tf-switch__thumb" />
             </span>
-            <span className={`tf-switch__label ${available ? 'is-on' : ''}`}>
-              {available ? 'Còn món' : 'Tạm hết'}
-            </span>
+            <span className={`tf-switch__label ${available ? 'is-on' : ''}`}>{available ? 'Còn món' : 'Tạm hết'}</span>
           </button>
         </div>
 
         {/* Footer Modal */}
         <div className="tf-form-actions">
-          <button
-            type="button"
-            className="btn btn--outline btn--sm"
-            onClick={onClose}
-            disabled={loading || uploading}
-          >
+          <button type="button" className="btn btn--outline btn--sm" onClick={onClose} disabled={loading || uploading}>
             Hủy
           </button>
-          <button
-            type="submit"
-            className="btn btn--primary btn--sm"
-            disabled={loading || uploading}
-          >
+          <button type="submit" className="btn btn--primary btn--sm" disabled={loading || uploading}>
             {loading ? 'Đang lưu món...' : item ? 'Lưu thay đổi' : 'Thêm vào thực đơn'}
           </button>
         </div>

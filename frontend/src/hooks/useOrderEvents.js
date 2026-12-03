@@ -48,7 +48,7 @@ export function useOrderEvents(area, onChange) {
         setLive(true);
         refresh();
       };
-      source.addEventListener('order', message => latest.current(JSON.parse(message.data)));
+      source.addEventListener('order', (message) => latest.current(JSON.parse(message.data)));
       source.onerror = () => {
         startPollingAfterDelay();
         // Khi server từ chối luồng mới, EventSource ngừng thử. Giãn lần thử tiếp theo để đợi có chỗ trống.

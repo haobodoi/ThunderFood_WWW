@@ -112,7 +112,8 @@ export default function RestaurantRegisterPage() {
         <>
           {registration.status === 'PENDING' && (
             <Alert type="warning" title="Hồ sơ đang được duyệt">
-              Đăng ký của bạn đang trong quá trình duyệt. Bạn sẽ thấy quán ở mục &quot;Quán của tôi&quot; khi được duyệt.
+              Đăng ký của bạn đang trong quá trình duyệt. Bạn sẽ thấy quán ở mục &quot;Quán của tôi&quot; khi được
+              duyệt.
             </Alert>
           )}
           {registration.status === 'APPROVED' && (
@@ -149,7 +150,14 @@ export default function RestaurantRegisterPage() {
             />
           </div>
 
-          {step === 1 && <BasicStep key={`basic-${registration?.id ?? 'new'}`} registration={registration} options={options} onSaved={handleSaved} />}
+          {step === 1 && (
+            <BasicStep
+              key={`basic-${registration?.id ?? 'new'}`}
+              registration={registration}
+              options={options}
+              onSaved={handleSaved}
+            />
+          )}
           {step === 2 && registration && (
             <RepresentativeStep registration={registration} user={user} onSaved={handleSaved} onBack={() => goTo(1)} />
           )}

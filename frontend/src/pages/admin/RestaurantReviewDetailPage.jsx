@@ -82,15 +82,21 @@ export default function RestaurantReviewDetailPage() {
 
       {registration && (
         <>
-          <Head title={registration.restaurantName} description={'Gửi duyệt lúc ' + formatDateTime(registration.submittedAt)}>
+          <Head
+            title={registration.restaurantName}
+            description={'Gửi duyệt lúc ' + formatDateTime(registration.submittedAt)}
+          >
             <StatusLabel status={registration.status} />
           </Head>
           <section className="admin-panel">
             <h2>Chủ hồ sơ</h2>
             <dl className="admin-definition">
-              <dt>Họ tên</dt><dd>{registration.ownerName}</dd>
-              <dt>Email</dt><dd>{registration.ownerEmail}</dd>
-              <dt>Điện thoại</dt><dd>{registration.ownerPhone}</dd>
+              <dt>Họ tên</dt>
+              <dd>{registration.ownerName}</dd>
+              <dt>Email</dt>
+              <dd>{registration.ownerEmail}</dd>
+              <dt>Điện thoại</dt>
+              <dd>{registration.ownerPhone}</dd>
             </dl>
           </section>
 
@@ -105,11 +111,24 @@ export default function RestaurantReviewDetailPage() {
             <div className="review-actions">
               <span>Kiểm tra kỹ giấy tờ, tài khoản ngân hàng và hình ảnh trước khi quyết định.</span>
               <div>
-                <button type="button" className="btn btn--outline btn--danger-text" onClick={() => setRejecting(true)} disabled={busy}>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--danger-text"
+                  onClick={() => setRejecting(true)}
+                  disabled={busy}
+                >
                   <Icon name="x" size={16} />
                   Từ chối
                 </button>
-                <button type="button" className="btn btn--primary" onClick={() => { setError(''); setApproving(true); }} disabled={busy}>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    setError('');
+                    setApproving(true);
+                  }}
+                  disabled={busy}
+                >
                   <Icon name="check" size={16} />
                   Duyệt quán
                 </button>
@@ -123,7 +142,23 @@ export default function RestaurantReviewDetailPage() {
         </>
       )}
 
-      {approving && <ConfirmModal open title="Xác nhận duyệt quán" message={<><span>Quán sẽ được phép hoạt động sau khi duyệt. Xác nhận đã kiểm tra hồ sơ và giấy tờ?</span>{error && <Alert type="error">{error}</Alert>}</>} isDanger={false} confirmText="Duyệt quán" loading={busy} onConfirm={approve} onCancel={() => setApproving(false)} />}
+      {approving && (
+        <ConfirmModal
+          open
+          title="Xác nhận duyệt quán"
+          message={
+            <>
+              <span>Quán sẽ được phép hoạt động sau khi duyệt. Xác nhận đã kiểm tra hồ sơ và giấy tờ?</span>
+              {error && <Alert type="error">{error}</Alert>}
+            </>
+          }
+          isDanger={false}
+          confirmText="Duyệt quán"
+          loading={busy}
+          onConfirm={approve}
+          onCancel={() => setApproving(false)}
+        />
+      )}
       {rejecting && (
         <Modal
           title="Từ chối hồ sơ"

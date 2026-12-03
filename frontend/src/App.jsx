@@ -74,7 +74,14 @@ export default function App() {
         <Route element={<ProtectedRoute roles={[ROLES.RESTAURANT_PARTNER]} />}>
           <Route element={<DashboardLayout area="partner" />}>
             <Route path="/partner" element={<MyRestaurantsPage />} />
-            <Route path="/partner/statistics" element={<Suspense fallback={loading}><AdminHomePage area="partner" /></Suspense>} />
+            <Route
+              path="/partner/statistics"
+              element={
+                <Suspense fallback={loading}>
+                  <AdminHomePage area="partner" />
+                </Suspense>
+              }
+            />
             <Route path="/partner/orders" element={<PartnerOrdersPage />} />
             <Route path="/partner/reviews" element={<ReviewManagementPage area="partner" />} />
             <Route path="/partner/restaurants/:restaurantId/menu" element={<RestaurantMenuPage />} />
@@ -87,22 +94,43 @@ export default function App() {
 
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.STAFF]} />}>
           <Route element={<DashboardLayout area="admin" />}>
-            <Route path="/admin" element={<Suspense fallback={loading}><AdminHomePage /></Suspense>} />
-            <Route path="/admin/analytics" element={<Suspense fallback={loading}><AdminHomePage analytics /></Suspense>} />
+            <Route
+              path="/admin"
+              element={
+                <Suspense fallback={loading}>
+                  <AdminHomePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/analytics"
+              element={
+                <Suspense fallback={loading}>
+                  <AdminHomePage analytics />
+                </Suspense>
+              }
+            />
             <Route path="/admin/orders" element={<AdminOrdersPage />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
             <Route path="/admin/catalog" element={<AdminCatalogPage />} />
             <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
-            <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
-            <Route path="/admin/activity" element={<AdminActivityPage />} />
-            <Route path="/admin/stores" element={<AdminStoresPage />} />
-            <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
-            <Route path="/admin/review-reports" element={<Suspense fallback={loading}><AdminReviewReportsPage /></Suspense>} />
-            <Route path="/admin/restaurants" element={<RestaurantReviewListPage />} />
-            <Route path="/admin/restaurants/:id" element={<RestaurantReviewDetailPage />} />
-            <Route path="/admin/restaurant-profile-updates" element={<AdminProfileUpdatesPage />} />
-            <Route path="/admin/restaurant-profile-updates/:id" element={<AdminProfileUpdateDetailPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+              <Route path="/admin/activity" element={<AdminActivityPage />} />
+              <Route path="/admin/stores" element={<AdminStoresPage />} />
+              <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
+              <Route
+                path="/admin/review-reports"
+                element={
+                  <Suspense fallback={loading}>
+                    <AdminReviewReportsPage />
+                  </Suspense>
+                }
+              />
+              <Route path="/admin/restaurants" element={<RestaurantReviewListPage />} />
+              <Route path="/admin/restaurants/:id" element={<RestaurantReviewDetailPage />} />
+              <Route path="/admin/restaurant-profile-updates" element={<AdminProfileUpdatesPage />} />
+              <Route path="/admin/restaurant-profile-updates/:id" element={<AdminProfileUpdateDetailPage />} />
             </Route>
           </Route>
         </Route>

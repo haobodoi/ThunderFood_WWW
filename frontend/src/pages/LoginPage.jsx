@@ -68,7 +68,11 @@ export default function LoginPage() {
               : 'Hãy đăng nhập để khám phá thực đơn.'}
           </Alert>
         )}
-        {sessionNotice && !serverError && <Alert type={sessionNotice.type} title={sessionNotice.title}>{sessionNotice.text}</Alert>}
+        {sessionNotice && !serverError && (
+          <Alert type={sessionNotice.type} title={sessionNotice.title}>
+            {sessionNotice.text}
+          </Alert>
+        )}
         {serverError && <Alert type="error">{serverError}</Alert>}
 
         <form className="form" onSubmit={handleSubmit} noValidate>

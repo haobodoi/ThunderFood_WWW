@@ -46,24 +46,27 @@ export default function RestaurantMenuPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadData = useCallback(async (silent = false) => {
-    try {
-      if (!silent) setLoading(true);
-      setError('');
-      const [resData, catsData, itemsData] = await Promise.all([
-        partnerRestaurantApi.get(restaurantId),
-        partnerMenuApi.listCategories(restaurantId),
-        partnerMenuApi.listItems(restaurantId),
-      ]);
-      setRestaurant(resData);
-      setCategories(catsData);
-      setItems(itemsData);
-    } catch (err) {
-      setError(getErrorMessage(err, 'Không thể tải dữ liệu thực đơn nhà hàng'));
-    } finally {
-      setLoading(false);
-    }
-  }, [restaurantId]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) setLoading(true);
+        setError('');
+        const [resData, catsData, itemsData] = await Promise.all([
+          partnerRestaurantApi.get(restaurantId),
+          partnerMenuApi.listCategories(restaurantId),
+          partnerMenuApi.listItems(restaurantId),
+        ]);
+        setRestaurant(resData);
+        setCategories(catsData);
+        setItems(itemsData);
+      } catch (err) {
+        setError(getErrorMessage(err, 'Không thể tải dữ liệu thực đơn nhà hàng'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [restaurantId],
+  );
 
   useEffect(() => {
     loadData();
@@ -81,7 +84,7 @@ export default function RestaurantMenuPage() {
       setFlash(
         res.open
           ? 'Quán đã mở cửa đón khách và nhận đơn trên ThunderFood!'
-          : 'Quán đã chuyển sang trạng thái tạm ngưng nhận đơn.'
+          : 'Quán đã chuyển sang trạng thái tạm ngưng nhận đơn.',
       );
     } catch (err) {
       setError(getErrorMessage(err, 'Không cập nhật được trạng thái đóng/mở cửa'));
@@ -118,9 +121,7 @@ export default function RestaurantMenuPage() {
     setBusyItemIds((previous) => [...previous, item.id]);
     try {
       const updated = await partnerMenuApi.toggleAvailability(restaurantId, item.id);
-      setItems((prev) =>
-        prev.map((i) => (i.id === item.id ? { ...i, available: updated.available } : i))
-      );
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, available: updated.available } : i)));
     } catch (err) {
       setError(getErrorMessage(err, 'Không thể đổi trạng thái món'));
     } finally {
@@ -192,8 +193,7 @@ export default function RestaurantMenuPage() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       return (
-        item.itemName.toLowerCase().includes(q) ||
-        (item.description && item.description.toLowerCase().includes(q))
+        item.itemName.toLowerCase().includes(q) || (item.description && item.description.toLowerCase().includes(q))
       );
     }
     return true;
@@ -203,16 +203,29 @@ export default function RestaurantMenuPage() {
   const unavailableCount = items.length - availableCount;
   const activeCatObj = categories.find((c) => String(c.id) === String(selectedCategory)) || null;
 
-  if (!restaurant) return (
-    <div className="page page--wide"><Alert type="error">{error || 'Không tìm thấy quán'}</Alert>
-      <Link to="/partner" className="btn btn--outline">Quay lại Quán của tôi</Link></div>
-  );
+  if (!restaurant)
+    return (
+      <div className="page page--wide">
+        <Alert type="error">{error || 'Không tìm thấy quán'}</Alert>
+        <Link to="/partner" className="btn btn--outline">
+          Quay lại Quán của tôi
+        </Link>
+      </div>
+    );
 
   return (
     <div className="page page--wide tf-partner-menu">
       <div className="tf-partner-menu__top">
-        <Link to="/partner" className="back-link"><Icon name="arrowLeft" size={16} />Quán của tôi</Link>
-        <Link to={'/restaurants/' + restaurantId} className="btn btn--outline btn--sm" target="_blank" rel="noopener noreferrer">
+        <Link to="/partner" className="back-link">
+          <Icon name="arrowLeft" size={16} />
+          Quán của tôi
+        </Link>
+        <Link
+          to={'/restaurants/' + restaurantId}
+          className="btn btn--outline btn--sm"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Xem trang quán <Icon name="externalLink" size={14} />
         </Link>
       </div>
@@ -222,9 +235,11 @@ export default function RestaurantMenuPage() {
       <section className="tf-partner-menu__header" aria-label="Thông tin và trạng thái quán">
         <div className="tf-partner-menu__identity">
           <div className="tf-partner-menu__avatar">
-            {(restaurant.avatarImage || restaurant.details?.avatarImage)
-              ? <img src={restaurant.avatarImage || restaurant.details?.avatarImage} alt="" />
-              : <Icon name="store" size={28} />}
+            {restaurant.avatarImage || restaurant.details?.avatarImage ? (
+              <img src={restaurant.avatarImage || restaurant.details?.avatarImage} alt="" />
+            ) : (
+              <Icon name="store" size={28} />
+            )}
           </div>
           <div className="tf-partner-menu__identity-text">
             <h1>{restaurant.restaurantName || 'Nhà hàng'}</h1>
@@ -232,131 +247,255 @@ export default function RestaurantMenuPage() {
               <Icon name={restaurant.open ? 'checkCircle' : 'pauseCircle'} size={16} />
               {restaurant.open ? 'Đang nhận đơn' : 'Tạm ngưng nhận đơn'}
             </span>
-            {restaurant.address && <p><Icon name="mapPin" size={14} />{restaurant.address}</p>}
+            {restaurant.address && (
+              <p>
+                <Icon name="mapPin" size={14} />
+                {restaurant.address}
+              </p>
+            )}
           </div>
         </div>
-        <button type="button" className={'btn ' + (restaurant.open ? 'btn--outline' : 'btn--primary')}
-          onClick={handleToggleOpen} disabled={updatingStatus}>
+        <button
+          type="button"
+          className={'btn ' + (restaurant.open ? 'btn--outline' : 'btn--primary')}
+          onClick={handleToggleOpen}
+          disabled={updatingStatus}
+        >
           <Icon name={restaurant.open ? 'clock' : 'check'} size={15} />
           {updatingStatus ? 'Đang cập nhật...' : restaurant.open ? 'Tạm dừng nhận đơn' : 'Mở cửa nhận đơn'}
         </button>
       </section>
 
       <div className="tf-partner-menu__stats" aria-label="Tổng quan thực đơn">
-        <div><small>Tổng món</small><strong>{items.length}</strong></div>
-        <div><small>Còn món</small><strong>{availableCount}</strong></div>
-        <div><small>Tạm hết</small><strong>{unavailableCount}</strong></div>
-        <div><small>Nhóm thực đơn</small><strong>{categories.length}</strong></div>
+        <div>
+          <small>Tổng món</small>
+          <strong>{items.length}</strong>
+        </div>
+        <div>
+          <small>Còn món</small>
+          <strong>{availableCount}</strong>
+        </div>
+        <div>
+          <small>Tạm hết</small>
+          <strong>{unavailableCount}</strong>
+        </div>
+        <div>
+          <small>Nhóm thực đơn</small>
+          <strong>{categories.length}</strong>
+        </div>
       </div>
 
       <div className="tf-partner-menu__toolbar">
         <div className="tf-partner-menu__categories" aria-label="Lọc nhóm thực đơn">
-          <button type="button" className={'tf-cat-tab' + (selectedCategory === 'ALL' ? ' is-active' : '')}
-            aria-pressed={selectedCategory === 'ALL'} onClick={() => setSelectedCategory('ALL')}>
+          <button
+            type="button"
+            className={'tf-cat-tab' + (selectedCategory === 'ALL' ? ' is-active' : '')}
+            aria-pressed={selectedCategory === 'ALL'}
+            onClick={() => setSelectedCategory('ALL')}
+          >
             Tất cả món <span className="tf-cat-tab__count">({items.length})</span>
           </button>
           {categories.map((cat) => (
-            <button key={cat.id} type="button"
+            <button
+              key={cat.id}
+              type="button"
               className={'tf-cat-tab' + (selectedCategory === String(cat.id) ? ' is-active' : '')}
               aria-pressed={selectedCategory === String(cat.id)}
-              onClick={() => setSelectedCategory(String(cat.id))}>
-              {cat.categoryName}{cat.visible === false ? ' (Đang ẩn)' : ''} <span className="tf-cat-tab__count">({cat.itemCount ?? 0})</span>
+              onClick={() => setSelectedCategory(String(cat.id))}
+            >
+              {cat.categoryName}
+              {cat.visible === false ? ' (Đang ẩn)' : ''}{' '}
+              <span className="tf-cat-tab__count">({cat.itemCount ?? 0})</span>
             </button>
           ))}
           {uncategorizedCount > 0 && (
-            <button type="button" className={'tf-cat-tab' + (selectedCategory === 'UNCATEGORIZED' ? ' is-active' : '')}
-              aria-pressed={selectedCategory === 'UNCATEGORIZED'} onClick={() => setSelectedCategory('UNCATEGORIZED')}>
+            <button
+              type="button"
+              className={'tf-cat-tab' + (selectedCategory === 'UNCATEGORIZED' ? ' is-active' : '')}
+              aria-pressed={selectedCategory === 'UNCATEGORIZED'}
+              onClick={() => setSelectedCategory('UNCATEGORIZED')}
+            >
               Chưa phân nhóm <span className="tf-cat-tab__count">({uncategorizedCount})</span>
             </button>
           )}
         </div>
-        <button type="button" className="btn btn--outline btn--sm tf-partner-menu__add-category"
-          onClick={() => { setEditingCategory(null); setCategoryModalOpen(true); }}>
-          <Icon name="plus" size={14} />Thêm nhóm
+        <button
+          type="button"
+          className="btn btn--outline btn--sm tf-partner-menu__add-category"
+          onClick={() => {
+            setEditingCategory(null);
+            setCategoryModalOpen(true);
+          }}
+        >
+          <Icon name="plus" size={14} />
+          Thêm nhóm
         </button>
       </div>
 
       <div className="tf-partner-menu__filters">
-        <select name="availability" className="field__input" value={availabilityFilter}
-          onChange={(event) => setAvailabilityFilter(event.target.value)} aria-label="Lọc trạng thái món">
+        <select
+          name="availability"
+          className="field__input"
+          value={availabilityFilter}
+          onChange={(event) => setAvailabilityFilter(event.target.value)}
+          aria-label="Lọc trạng thái món"
+        >
           <option value="ALL">Tất cả trạng thái</option>
           <option value="AVAILABLE">Còn món ({availableCount})</option>
           <option value="UNAVAILABLE">Tạm hết ({unavailableCount})</option>
         </select>
         <div className="tf-search-box">
           <Icon name="search" size={15} className="tf-search-box__icon" />
-          <input name="search" type="search" className="tf-search-box__input" value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)} aria-label="Tìm tên món"
-            placeholder="Tìm tên món..." />
+          <input
+            name="search"
+            type="search"
+            className="tf-search-box__input"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            aria-label="Tìm tên món"
+            placeholder="Tìm tên món..."
+          />
         </div>
-        <button type="button" className="btn btn--primary"
-          onClick={() => { setEditingItem(null); setItemModalOpen(true); }}>
-          <Icon name="plus" size={16} />Thêm món mới
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => {
+            setEditingItem(null);
+            setItemModalOpen(true);
+          }}
+        >
+          <Icon name="plus" size={16} />
+          Thêm món mới
         </button>
       </div>
 
-      {activeCatObj && <div className="tf-partner-menu__category-actions">
-        <div>
-          <strong>{activeCatObj.categoryName}</strong>
-          <small>
-            Thứ tự {activeCatObj.displayOrder ?? 0}
-            {activeCatObj.visible === false ? ' · Đang bị quản trị viên ẩn khỏi trang khách' : ''}
-          </small>
+      {activeCatObj && (
+        <div className="tf-partner-menu__category-actions">
+          <div>
+            <strong>{activeCatObj.categoryName}</strong>
+            <small>
+              Thứ tự {activeCatObj.displayOrder ?? 0}
+              {activeCatObj.visible === false ? ' · Đang bị quản trị viên ẩn khỏi trang khách' : ''}
+            </small>
+          </div>
+          <div>
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              onClick={() => {
+                setEditingCategory(activeCatObj);
+                setCategoryModalOpen(true);
+              }}
+            >
+              <Icon name="edit" size={13} />
+              Sửa nhóm
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm btn--danger-text"
+              disabled={(activeCatObj.itemCount ?? 0) > 0}
+              title={
+                (activeCatObj.itemCount ?? 0) > 0
+                  ? 'Chuyển hoặc xóa các món trong nhóm trước khi xóa nhóm'
+                  : 'Xóa nhóm thực đơn'
+              }
+              onClick={() => setDeleteConfirm({ type: 'category', data: activeCatObj })}
+            >
+              <Icon name="trash" size={13} />
+              Xóa nhóm
+            </button>
+          </div>
         </div>
-        <div>
-          <button type="button" className="btn btn--outline btn--sm"
-            onClick={() => { setEditingCategory(activeCatObj); setCategoryModalOpen(true); }}>
-            <Icon name="edit" size={13} />Sửa nhóm
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm btn--danger-text"
-            disabled={(activeCatObj.itemCount ?? 0) > 0}
-            title={(activeCatObj.itemCount ?? 0) > 0 ? 'Chuyển hoặc xóa các món trong nhóm trước khi xóa nhóm' : 'Xóa nhóm thực đơn'}
-            onClick={() => setDeleteConfirm({ type: 'category', data: activeCatObj })}>
-            <Icon name="trash" size={13} />Xóa nhóm
-          </button>
-        </div>
-      </div>}
+      )}
 
       {filteredItems.length === 0 ? (
         <div className="empty-state">
           <Icon name="utensils" size={34} />
-          <strong>{searchQuery || availabilityFilter !== 'ALL' || selectedCategory !== 'ALL'
-            ? 'Không tìm thấy món phù hợp' : 'Chưa có món nào trong thực đơn'}</strong>
+          <strong>
+            {searchQuery || availabilityFilter !== 'ALL' || selectedCategory !== 'ALL'
+              ? 'Không tìm thấy món phù hợp'
+              : 'Chưa có món nào trong thực đơn'}
+          </strong>
           <p>{items.length ? 'Thử đặt lại bộ lọc để xem các món khác.' : 'Thêm món đầu tiên để bắt đầu bán hàng.'}</p>
           {items.length ? (
-            <button type="button" className="btn btn--outline btn--sm"
-              onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); setAvailabilityFilter('ALL'); }}>
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('ALL');
+                setAvailabilityFilter('ALL');
+              }}
+            >
               Đặt lại bộ lọc
             </button>
           ) : (
-            <button type="button" className="btn btn--primary btn--sm"
-              onClick={() => { setEditingItem(null); setItemModalOpen(true); }}>Thêm món đầu tiên</button>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => {
+                setEditingItem(null);
+                setItemModalOpen(true);
+              }}
+            >
+              Thêm món đầu tiên
+            </button>
           )}
         </div>
       ) : (
         <div className="tf-food-grid">
           {filteredItems.map((item) => (
-            <FoodCard key={item.id} item={item} isPartner
+            <FoodCard
+              key={item.id}
+              item={item}
+              isPartner
               toggleLoading={busyItemIds.includes(item.id)}
               onToggleAvailability={handleToggleItemAvailability}
-              onEdit={(target) => { setEditingItem(target); setItemModalOpen(true); }}
-              onDelete={(target) => setDeleteConfirm({ type: 'item', data: target })} />
+              onEdit={(target) => {
+                setEditingItem(target);
+                setItemModalOpen(true);
+              }}
+              onDelete={(target) => setDeleteConfirm({ type: 'item', data: target })}
+            />
           ))}
         </div>
       )}
 
-      <MenuItemModal open={itemModalOpen} item={editingItem} categories={categories}
-        loading={savingItem} error={itemModalError} onSave={handleSaveItem}
-        onClose={() => { setItemModalOpen(false); setEditingItem(null); }} />
-      <CategoryModal open={categoryModalOpen} category={editingCategory}
-        loading={savingCategory} error={categoryModalError} onSave={handleSaveCategory}
-        onClose={() => { setCategoryModalOpen(false); setEditingCategory(null); }} />
-      <ConfirmModal open={Boolean(deleteConfirm)}
+      <MenuItemModal
+        open={itemModalOpen}
+        item={editingItem}
+        categories={categories}
+        loading={savingItem}
+        error={itemModalError}
+        onSave={handleSaveItem}
+        onClose={() => {
+          setItemModalOpen(false);
+          setEditingItem(null);
+        }}
+      />
+      <CategoryModal
+        open={categoryModalOpen}
+        category={editingCategory}
+        loading={savingCategory}
+        error={categoryModalError}
+        onSave={handleSaveCategory}
+        onClose={() => {
+          setCategoryModalOpen(false);
+          setEditingCategory(null);
+        }}
+      />
+      <ConfirmModal
+        open={Boolean(deleteConfirm)}
         title={deleteConfirm?.type === 'item' ? 'Xác nhận xóa món ăn' : 'Xác nhận xóa nhóm thực đơn'}
-        message={deleteConfirm?.type === 'item'
-          ? 'Xóa món "' + (deleteConfirm?.data?.itemName || '') + '" khỏi thực đơn?'
-          : 'Xóa nhóm "' + (deleteConfirm?.data?.categoryName || '') + '" khỏi thực đơn?'}
-        loading={deleting} onConfirm={handleConfirmDelete} onCancel={() => setDeleteConfirm(null)} />
+        message={
+          deleteConfirm?.type === 'item'
+            ? 'Xóa món "' + (deleteConfirm?.data?.itemName || '') + '" khỏi thực đơn?'
+            : 'Xóa nhóm "' + (deleteConfirm?.data?.categoryName || '') + '" khỏi thực đơn?'
+        }
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteConfirm(null)}
+      />
     </div>
   );
 }

@@ -197,9 +197,9 @@ export default function RegisterPage() {
               onChange={handleChange}
               error={errors.password}
               required
-              hint={(
+              hint={
                 <ul className="password-requirements" aria-label="Điều kiện mật khẩu">
-                  {registrationPasswordRules.map(rule => {
+                  {registrationPasswordRules.map((rule) => {
                     const met = rule.test(form.password);
                     return (
                       <li key={rule.id} className={met ? 'password-rule--met' : undefined}>
@@ -214,7 +214,7 @@ export default function RegisterPage() {
                     );
                   })}
                 </ul>
-              )}
+              }
               autoComplete="new-password"
             />
             <TextField
@@ -227,20 +227,22 @@ export default function RegisterPage() {
               error={confirmationError}
               valid={confirmationValid}
               required
-              hint={confirmationValid && (
-                <span className="password-confirmation-valid" role="status">
-                  <Icon name="check" size={14} />
-                  Mật khẩu xác nhận trùng khớp
-                </span>
-              )}
+              hint={
+                confirmationValid && (
+                  <span className="password-confirmation-valid" role="status">
+                    <Icon name="check" size={14} />
+                    Mật khẩu xác nhận trùng khớp
+                  </span>
+                )
+              }
               autoComplete="new-password"
             />
           </div>
 
           {isPartner && (
             <Alert type="info" title="Đăng ký quán sau khi tạo tài khoản">
-              Sau khi đăng nhập, vào Kênh đối tác và chọn &quot;Đăng ký quán mới&quot; để điền thông tin quán, người
-              đại diện, tài khoản ngân hàng và gửi duyệt.
+              Sau khi đăng nhập, vào Kênh đối tác và chọn &quot;Đăng ký quán mới&quot; để điền thông tin quán, người đại
+              diện, tài khoản ngân hàng và gửi duyệt.
             </Alert>
           )}
 
