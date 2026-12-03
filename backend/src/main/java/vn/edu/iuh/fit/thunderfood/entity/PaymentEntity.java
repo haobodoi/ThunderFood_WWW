@@ -1,10 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-import vn.edu.iuh.fit.thunderfood.enums.PaymentRecordStatusEnum;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import vn.edu.iuh.fit.thunderfood.enums.PaymentRecordStatusEnum;
 
 @Entity
 @Table(name = "payments")
@@ -41,14 +40,10 @@ public class PaymentEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected PaymentEntity() {
-    }
+    protected PaymentEntity() {}
 
-    public PaymentEntity(OrderEntity order,
-                         String provider,
-                         String transactionCode,
-                         BigDecimal amount,
-                         LocalDateTime createdAt) {
+    public PaymentEntity(
+            OrderEntity order, String provider, String transactionCode, BigDecimal amount, LocalDateTime createdAt) {
         this.order = order;
         this.provider = provider;
         this.transactionCode = transactionCode;

@@ -22,6 +22,4 @@ public record RestaurantPublicDto(
         BigDecimal averageRating,
         long reviewCount,
         List<OpeningHourDto> openingHours,
-        List<TagDto> tags
-) {
-}
+        List<TagDto> tags) {}

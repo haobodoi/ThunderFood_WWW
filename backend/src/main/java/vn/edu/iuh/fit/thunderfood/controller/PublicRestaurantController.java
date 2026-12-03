@@ -1,12 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.iuh.fit.thunderfood.dto.RestaurantMenuResponseDto;
 import vn.edu.iuh.fit.thunderfood.dto.RestaurantPublicDto;
 import vn.edu.iuh.fit.thunderfood.dto.RestaurantSuggestionDto;
 import vn.edu.iuh.fit.thunderfood.service.PublicRestaurantService;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/restaurants")
@@ -19,8 +18,8 @@ public class PublicRestaurantController {
     }
 
     @GetMapping
-    public List<RestaurantPublicDto> list(@RequestParam(required = false) String keyword,
-                                         @RequestParam(required = false) String province) {
+    public List<RestaurantPublicDto> list(
+            @RequestParam(required = false) String keyword, @RequestParam(required = false) String province) {
         return publicRestaurantService.search(keyword, province);
     }
 

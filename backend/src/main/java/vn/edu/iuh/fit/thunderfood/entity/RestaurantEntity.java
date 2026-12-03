@@ -1,9 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-import vn.edu.iuh.fit.thunderfood.enums.BusinessTypeEnum;
-import vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +8,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import vn.edu.iuh.fit.thunderfood.enums.BusinessTypeEnum;
+import vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum;
 
 @Entity
 @Table(name = "restaurants")
@@ -151,94 +150,339 @@ public class RestaurantEntity {
     private List<OpeningHourEntity> openingHours = new ArrayList<>();
 
     @ManyToMany
-    @JoinTable(name = "restaurant_tags",
+    @JoinTable(
+            name = "restaurant_tags",
             joinColumns = @JoinColumn(name = "restaurant_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<TagEntity> tags = new LinkedHashSet<>();
 
-    public RestaurantEntity() {
+    public RestaurantEntity() {}
+
+    public Long getId() {
+        return id;
     }
 
-    public Long getId() { return id; }
-    public Long getOwnerUserId() { return ownerUserId; }
-    public void setOwnerUserId(Long ownerUserId) { this.ownerUserId = ownerUserId; }
-    public UserEntity getOwner() { return owner; }
-    public String getBrandName() { return brandName; }
-    public void setBrandName(String brandName) { this.brandName = brandName; }
-    public String getSpecialty() { return specialty; }
-    public void setSpecialty(String specialty) { this.specialty = specialty; }
-    public String getAreaName() { return areaName; }
-    public void setAreaName(String areaName) { this.areaName = areaName; }
-    public String getRestaurantName() { return restaurantName; }
-    public void setRestaurantName(String restaurantName) { this.restaurantName = restaurantName; }
-    public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
-    public String getProvince() { return province; }
-    public void setProvince(String province) { this.province = province; }
-    public String getWard() { return ward; }
-    public void setWard(String ward) { this.ward = ward; }
-    public String getStreetAddress() { return streetAddress; }
-    public void setStreetAddress(String streetAddress) { this.streetAddress = streetAddress; }
-    public String getAddress() { return address; }
-    public void setAddress(String address) { this.address = address; }
-    public BusinessTypeEnum getBusinessType() { return businessType; }
-    public void setBusinessType(BusinessTypeEnum businessType) { this.businessType = businessType; }
-    public String getBusinessName() { return businessName; }
-    public void setBusinessName(String businessName) { this.businessName = businessName; }
-    public String getTaxCode() { return taxCode; }
-    public void setTaxCode(String taxCode) { this.taxCode = taxCode; }
-    public String getBusinessLicenseImage() { return businessLicenseImage; }
-    public void setBusinessLicenseImage(String businessLicenseImage) { this.businessLicenseImage = businessLicenseImage; }
-    public String getRepFullName() { return repFullName; }
-    public void setRepFullName(String repFullName) { this.repFullName = repFullName; }
-    public String getRepEmail() { return repEmail; }
-    public void setRepEmail(String repEmail) { this.repEmail = repEmail; }
-    public String getRepPhone() { return repPhone; }
-    public void setRepPhone(String repPhone) { this.repPhone = repPhone; }
-    public String getRepPhoneAlt() { return repPhoneAlt; }
-    public void setRepPhoneAlt(String repPhoneAlt) { this.repPhoneAlt = repPhoneAlt; }
-    public String getIdNumber() { return idNumber; }
-    public void setIdNumber(String idNumber) { this.idNumber = idNumber; }
-    public LocalDate getIdIssuedDate() { return idIssuedDate; }
-    public void setIdIssuedDate(LocalDate idIssuedDate) { this.idIssuedDate = idIssuedDate; }
-    public String getIdIssuedPlace() { return idIssuedPlace; }
-    public void setIdIssuedPlace(String idIssuedPlace) { this.idIssuedPlace = idIssuedPlace; }
-    public String getIdFrontImage() { return idFrontImage; }
-    public void setIdFrontImage(String idFrontImage) { this.idFrontImage = idFrontImage; }
-    public String getIdBackImage() { return idBackImage; }
-    public void setIdBackImage(String idBackImage) { this.idBackImage = idBackImage; }
-    public String getBankName() { return bankName; }
-    public void setBankName(String bankName) { this.bankName = bankName; }
-    public String getBankBranch() { return bankBranch; }
-    public void setBankBranch(String bankBranch) { this.bankBranch = bankBranch; }
-    public String getBankAccountNumber() { return bankAccountNumber; }
-    public void setBankAccountNumber(String bankAccountNumber) { this.bankAccountNumber = bankAccountNumber; }
-    public String getBankAccountHolder() { return bankAccountHolder; }
-    public void setBankAccountHolder(String bankAccountHolder) { this.bankAccountHolder = bankAccountHolder; }
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-    public String getAvatarImage() { return avatarImage; }
-    public void setAvatarImage(String avatarImage) { this.avatarImage = avatarImage; }
-    public String getCoverImage() { return coverImage; }
-    public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
-    public BigDecimal getDeliveryFee() { return deliveryFee; }
-    public void setDeliveryFee(BigDecimal deliveryFee) { this.deliveryFee = deliveryFee; }
-    public Boolean getOpen() { return open; }
-    public void setOpen(Boolean open) { this.open = open; }
-    public Integer getRegistrationStep() { return registrationStep; }
-    public void setRegistrationStep(Integer registrationStep) { this.registrationStep = registrationStep; }
-    public RestaurantStatusEnum getStatus() { return status; }
-    public void setStatus(RestaurantStatusEnum status) { this.status = status; }
-    public String getStatusReason() { return statusReason; }
-    public void setStatusReason(String statusReason) { this.statusReason = statusReason; }
-    public LocalDateTime getSubmittedAt() { return submittedAt; }
-    public void setSubmittedAt(LocalDateTime submittedAt) { this.submittedAt = submittedAt; }
-    public Long getReviewedBy() { return reviewedBy; }
-    public void setReviewedBy(Long reviewedBy) { this.reviewedBy = reviewedBy; }
-    public LocalDateTime getReviewedAt() { return reviewedAt; }
-    public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public List<OpeningHourEntity> getOpeningHours() { return openingHours; }
-    public Set<TagEntity> getTags() { return tags; }
+    public Long getOwnerUserId() {
+        return ownerUserId;
+    }
+
+    public void setOwnerUserId(Long ownerUserId) {
+        this.ownerUserId = ownerUserId;
+    }
+
+    public UserEntity getOwner() {
+        return owner;
+    }
+
+    public String getBrandName() {
+        return brandName;
+    }
+
+    public void setBrandName(String brandName) {
+        this.brandName = brandName;
+    }
+
+    public String getSpecialty() {
+        return specialty;
+    }
+
+    public void setSpecialty(String specialty) {
+        this.specialty = specialty;
+    }
+
+    public String getAreaName() {
+        return areaName;
+    }
+
+    public void setAreaName(String areaName) {
+        this.areaName = areaName;
+    }
+
+    public String getRestaurantName() {
+        return restaurantName;
+    }
+
+    public void setRestaurantName(String restaurantName) {
+        this.restaurantName = restaurantName;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public void setProvince(String province) {
+        this.province = province;
+    }
+
+    public String getWard() {
+        return ward;
+    }
+
+    public void setWard(String ward) {
+        this.ward = ward;
+    }
+
+    public String getStreetAddress() {
+        return streetAddress;
+    }
+
+    public void setStreetAddress(String streetAddress) {
+        this.streetAddress = streetAddress;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public BusinessTypeEnum getBusinessType() {
+        return businessType;
+    }
+
+    public void setBusinessType(BusinessTypeEnum businessType) {
+        this.businessType = businessType;
+    }
+
+    public String getBusinessName() {
+        return businessName;
+    }
+
+    public void setBusinessName(String businessName) {
+        this.businessName = businessName;
+    }
+
+    public String getTaxCode() {
+        return taxCode;
+    }
+
+    public void setTaxCode(String taxCode) {
+        this.taxCode = taxCode;
+    }
+
+    public String getBusinessLicenseImage() {
+        return businessLicenseImage;
+    }
+
+    public void setBusinessLicenseImage(String businessLicenseImage) {
+        this.businessLicenseImage = businessLicenseImage;
+    }
+
+    public String getRepFullName() {
+        return repFullName;
+    }
+
+    public void setRepFullName(String repFullName) {
+        this.repFullName = repFullName;
+    }
+
+    public String getRepEmail() {
+        return repEmail;
+    }
+
+    public void setRepEmail(String repEmail) {
+        this.repEmail = repEmail;
+    }
+
+    public String getRepPhone() {
+        return repPhone;
+    }
+
+    public void setRepPhone(String repPhone) {
+        this.repPhone = repPhone;
+    }
+
+    public String getRepPhoneAlt() {
+        return repPhoneAlt;
+    }
+
+    public void setRepPhoneAlt(String repPhoneAlt) {
+        this.repPhoneAlt = repPhoneAlt;
+    }
+
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public LocalDate getIdIssuedDate() {
+        return idIssuedDate;
+    }
+
+    public void setIdIssuedDate(LocalDate idIssuedDate) {
+        this.idIssuedDate = idIssuedDate;
+    }
+
+    public String getIdIssuedPlace() {
+        return idIssuedPlace;
+    }
+
+    public void setIdIssuedPlace(String idIssuedPlace) {
+        this.idIssuedPlace = idIssuedPlace;
+    }
+
+    public String getIdFrontImage() {
+        return idFrontImage;
+    }
+
+    public void setIdFrontImage(String idFrontImage) {
+        this.idFrontImage = idFrontImage;
+    }
+
+    public String getIdBackImage() {
+        return idBackImage;
+    }
+
+    public void setIdBackImage(String idBackImage) {
+        this.idBackImage = idBackImage;
+    }
+
+    public String getBankName() {
+        return bankName;
+    }
+
+    public void setBankName(String bankName) {
+        this.bankName = bankName;
+    }
+
+    public String getBankBranch() {
+        return bankBranch;
+    }
+
+    public void setBankBranch(String bankBranch) {
+        this.bankBranch = bankBranch;
+    }
+
+    public String getBankAccountNumber() {
+        return bankAccountNumber;
+    }
+
+    public void setBankAccountNumber(String bankAccountNumber) {
+        this.bankAccountNumber = bankAccountNumber;
+    }
+
+    public String getBankAccountHolder() {
+        return bankAccountHolder;
+    }
+
+    public void setBankAccountHolder(String bankAccountHolder) {
+        this.bankAccountHolder = bankAccountHolder;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getAvatarImage() {
+        return avatarImage;
+    }
+
+    public void setAvatarImage(String avatarImage) {
+        this.avatarImage = avatarImage;
+    }
+
+    public String getCoverImage() {
+        return coverImage;
+    }
+
+    public void setCoverImage(String coverImage) {
+        this.coverImage = coverImage;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(BigDecimal deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
+
+    public Boolean getOpen() {
+        return open;
+    }
+
+    public void setOpen(Boolean open) {
+        this.open = open;
+    }
+
+    public Integer getRegistrationStep() {
+        return registrationStep;
+    }
+
+    public void setRegistrationStep(Integer registrationStep) {
+        this.registrationStep = registrationStep;
+    }
+
+    public RestaurantStatusEnum getStatus() {
+        return status;
+    }
+
+    public void setStatus(RestaurantStatusEnum status) {
+        this.status = status;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
+    }
+
+    public void setStatusReason(String statusReason) {
+        this.statusReason = statusReason;
+    }
+
+    public LocalDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(LocalDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public Long getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public void setReviewedBy(Long reviewedBy) {
+        this.reviewedBy = reviewedBy;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public List<OpeningHourEntity> getOpeningHours() {
+        return openingHours;
+    }
+
+    public Set<TagEntity> getTags() {
+        return tags;
+    }
 }

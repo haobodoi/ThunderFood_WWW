@@ -1,5 +1,10 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.iuh.fit.thunderfood.dto.CartResponses.CartResponse;
@@ -14,11 +19,6 @@ import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.CartRepository;
 import vn.edu.iuh.fit.thunderfood.repository.MenuItemRepository;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.*;
 
 /**
  * Mọi thao tác ghi khóa dòng user của khách trước (rules.actor), nên các ghi của một khách chạy tuần tự:
@@ -45,7 +45,8 @@ public class CartService {
     public List<CartResponse> list(long customer) {
         rules.actor(customer, CUSTOMER_ROLE, false);
         var found = carts.findDetailedByCustomerIdOrderByUpdatedAtDescIdDesc(customer);
-        var open = rules.openRestaurants(found.stream().map(CartEntity::getRestaurant).toList());
+        var open = rules.openRestaurants(
+                found.stream().map(CartEntity::getRestaurant).toList());
         return found.stream().map(cart -> response(cart, open)).toList();
     }
 
@@ -68,10 +69,10 @@ public class CartService {
         List<CartItemEntity> lines = cart == null ? List.of() : cart.getItems();
         quantityLimit(lines, request.itemId(), request.quantity(), null);
         var existing = sameNote(lines, request.itemId(), note, null);
-        if (existing.isEmpty() && lines.size() >= MAX_LINES)
-            throw new BusinessException("Một giỏ tối đa 50 dòng món");
+        if (existing.isEmpty() && lines.size() >= MAX_LINES) throw new BusinessException("Một giỏ tối đa 50 dòng món");
         var now = rules.now();
-        // Tạo giỏ sau khi đã khóa quán: khóa dùng chung do khóa ngoại của INSERT rồi mới xin FOR UPDATE sẽ deadlock với khách khác cùng quán.
+        // Tạo giỏ sau khi đã khóa quán: khóa dùng chung do khóa ngoại của INSERT rồi mới xin FOR UPDATE sẽ deadlock với
+        // khách khác cùng quán.
         if (cart == null) cart = carts.save(new CartEntity(customer, dish.getRestaurant(), now));
         if (existing.isPresent()) existing.get().merge(request.quantity(), dish.getPrice());
         else cart.addItem(dish, request.quantity(), note);
@@ -92,7 +93,8 @@ public class CartService {
         var duplicate = sameNote(cart.getItems(), line.getItemId(), note, lineId);
         if (duplicate.isPresent()) {
             cart.getItems().remove(line);
-            // Hibernate mặc định ghi UPDATE trước DELETE; xóa dòng cũ trước để giữ đúng thứ tự với UNIQUE (cart_id, item_id, note).
+            // Hibernate mặc định ghi UPDATE trước DELETE; xóa dòng cũ trước để giữ đúng thứ tự với UNIQUE (cart_id,
+            // item_id, note).
             carts.flush();
             duplicate.get().merge(request.quantity(), dish.getPrice());
         } else line.change(request.quantity(), note, dish.getPrice());
@@ -164,8 +166,8 @@ public class CartService {
     }
 
     /** So sánh chính xác từng ký tự, khớp collation utf8mb4_bin của cột note; note đã qua text() nên không có khoảng trắng cuối. */
-    private static Optional<CartItemEntity> sameNote(List<CartItemEntity> lines, long itemId, String note,
-                                                     Long excludedLine) {
+    private static Optional<CartItemEntity> sameNote(
+            List<CartItemEntity> lines, long itemId, String note, Long excludedLine) {
         return lines.stream()
                 .filter(line -> line.getItemId() == itemId
                         && line.getNote().equals(note)

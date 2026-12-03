@@ -1,15 +1,14 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
-import java.util.*;
 
 /**
  * Kho chính sách đọc trực tiếp từ classpath:documents/*.md, tìm theo từ khóa (không phân biệt dấu tiếng Việt).
@@ -20,11 +19,74 @@ import java.util.*;
 public class PolicyLibrary {
     private static final Logger log = LoggerFactory.getLogger(PolicyLibrary.class);
     private static final Set<String> STOP_WORDS = Set.of(
-            "toi", "minh", "ban", "co", "duoc", "khong", "la", "va", "cua", "cho", "thi", "the", "nao", "gi", "khi",
-            "sau", "truoc", "da", "dang", "se", "bi", "ve", "o", "tai", "nhu", "nhung", "cac", "mot", "neu", "hay",
-            "voi", "de", "den", "tu", "trong", "nay", "do", "vay", "a", "oi", "nhe", "em", "anh", "chi", "lam", "sao",
-            "bao", "lau", "nhieu", "ai", "ma", "roi", "con", "hoi", "muon", "can", "phai", "thunderfood", "khach",
-            "goi", "vai", "ngon", "duoi", "tren", "xin", "giup", "vui", "long");
+            "toi",
+            "minh",
+            "ban",
+            "co",
+            "duoc",
+            "khong",
+            "la",
+            "va",
+            "cua",
+            "cho",
+            "thi",
+            "the",
+            "nao",
+            "gi",
+            "khi",
+            "sau",
+            "truoc",
+            "da",
+            "dang",
+            "se",
+            "bi",
+            "ve",
+            "o",
+            "tai",
+            "nhu",
+            "nhung",
+            "cac",
+            "mot",
+            "neu",
+            "hay",
+            "voi",
+            "de",
+            "den",
+            "tu",
+            "trong",
+            "nay",
+            "do",
+            "vay",
+            "a",
+            "oi",
+            "nhe",
+            "em",
+            "anh",
+            "chi",
+            "lam",
+            "sao",
+            "bao",
+            "lau",
+            "nhieu",
+            "ai",
+            "ma",
+            "roi",
+            "con",
+            "hoi",
+            "muon",
+            "can",
+            "phai",
+            "thunderfood",
+            "khach",
+            "goi",
+            "vai",
+            "ngon",
+            "duoi",
+            "tren",
+            "xin",
+            "giup",
+            "vui",
+            "long");
 
     /** Một mục chính sách: tên file, tiêu đề (tài liệu — mục) và nội dung. */
     public record Section(String source, String title, String body) {}
@@ -46,7 +108,9 @@ public class PolicyLibrary {
         sections.forEach(s -> s.words().forEach(w -> documentFrequency.merge(w, 1, Integer::sum)));
     }
 
-    public boolean isEmpty() { return sections.isEmpty(); }
+    public boolean isEmpty() {
+        return sections.isEmpty();
+    }
 
     /** Các mục liên quan nhất tới câu hỏi, đã sắp theo độ phù hợp; rỗng nếu không có mục nào đủ liên quan. */
     public List<Section> search(String question, int limit) {
@@ -63,15 +127,26 @@ public class PolicyLibrary {
             int matched = 0;
             boolean pairMatched = false;
             for (String w : distinct) {
-                if (s.words().contains(w)) { score += idf(w) * (s.titleWords().contains(w) ? 1.5 : 1); matched++; }
+                if (s.words().contains(w)) {
+                    score += idf(w) * (s.titleWords().contains(w) ? 1.5 : 1);
+                    matched++;
+                }
             }
-            for (String p : pairs) if (s.pairs().contains(p)) { score += 2.0; pairMatched = true; }
+            for (String p : pairs)
+                if (s.pairs().contains(p)) {
+                    score += 2.0;
+                    pairMatched = true;
+                }
             if (score > 0 && (matched >= needed || pairMatched)) scored.add(new Scored(s.section(), score));
         }
         scored.sort(Comparator.comparingDouble(Scored::score).reversed());
         if (scored.isEmpty() || scored.getFirst().score() < 4.0) return List.of();
         double best = scored.getFirst().score();
-        return scored.stream().filter(s -> s.score() >= best * 0.7).limit(limit).map(Scored::section).toList();
+        return scored.stream()
+                .filter(s -> s.score() >= best * 0.7)
+                .limit(limit)
+                .map(Scored::section)
+                .toList();
     }
 
     /** Câu trả lời trích nguyên văn chính sách, dùng khi không gọi được AI. */
@@ -110,17 +185,23 @@ public class PolicyLibrary {
         String heading = null;
         StringBuilder body = new StringBuilder();
         for (String line : markdown.split("\\R")) {
-            if (line.startsWith("# ")) { document = line.substring(2).trim(); continue; }
+            if (line.startsWith("# ")) {
+                document = line.substring(2).trim();
+                continue;
+            }
             if (line.startsWith("## ")) {
-                if (heading != null && !body.toString().isBlank()) result.add(new Section(file, document + " — " + heading, body.toString()));
+                if (heading != null && !body.toString().isBlank())
+                    result.add(new Section(file, document + " — " + heading, body.toString()));
                 heading = line.substring(3).trim();
                 body.setLength(0);
                 continue;
             }
             body.append(line).append('\n');
         }
-        if (heading != null && !body.toString().isBlank()) result.add(new Section(file, document + " — " + heading, body.toString()));
-        else if (heading == null && !body.toString().isBlank()) result.add(new Section(file, document, body.toString()));
+        if (heading != null && !body.toString().isBlank())
+            result.add(new Section(file, document + " — " + heading, body.toString()));
+        else if (heading == null && !body.toString().isBlank())
+            result.add(new Section(file, document, body.toString()));
         return result;
     }
 

@@ -46,9 +46,28 @@ class VietQrUtilTest {
 
     @Test
     void everyRegistrationBankHasBin() {
-        for (String bank : new String[] {"Vietcombank", "VietinBank", "BIDV", "Agribank", "Techcombank",
-                "MB Bank", "ACB", "VPBank", "TPBank", "Sacombank", "VIB", "HDBank", "SHB", "OCB", "MSB", "SeABank",
-                "Eximbank", "LPBank", "Nam A Bank", "Bac A Bank"}) {
+        for (String bank : new String[] {
+            "Vietcombank",
+            "VietinBank",
+            "BIDV",
+            "Agribank",
+            "Techcombank",
+            "MB Bank",
+            "ACB",
+            "VPBank",
+            "TPBank",
+            "Sacombank",
+            "VIB",
+            "HDBank",
+            "SHB",
+            "OCB",
+            "MSB",
+            "SeABank",
+            "Eximbank",
+            "LPBank",
+            "Nam A Bank",
+            "Bac A Bank"
+        }) {
             assertTrue(VietQrUtil.binOf(bank).isPresent(), bank);
         }
         assertTrue(VietQrUtil.binOf("Ngân hàng lạ").isEmpty());
@@ -56,7 +75,8 @@ class VietQrUtilTest {
 
     @Test
     void rejectsContentBanksWouldStrip() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> VietQrUtil.payload("970436", "0123456789", BigDecimal.TEN, "TF-2026"));
     }
 }

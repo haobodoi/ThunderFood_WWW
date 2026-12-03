@@ -38,13 +38,12 @@ public final class VietQrUtil {
             Map.entry("Eximbank", "970431"),
             Map.entry("LPBank", "970449"),
             Map.entry("Nam A Bank", "970428"),
-            Map.entry("Bac A Bank", "970409")
-    );
+            Map.entry("Bac A Bank", "970409"));
+
     private static final Map<String, String> GATEWAY_BINS = BANK_BINS.entrySet().stream()
             .collect(Collectors.toUnmodifiableMap(entry -> gatewayKey(entry.getKey()), Map.Entry::getValue));
 
-    private VietQrUtil() {
-    }
+    private VietQrUtil() {}
 
     public static Optional<String> binOf(String bankName) {
         return bankName == null ? Optional.empty() : Optional.ofNullable(BANK_BINS.get(bankName.trim()));

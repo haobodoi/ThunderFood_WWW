@@ -1,5 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.iuh.fit.thunderfood.dto.*;
@@ -14,10 +17,6 @@ import vn.edu.iuh.fit.thunderfood.repository.MenuCategoryRepository;
 import vn.edu.iuh.fit.thunderfood.repository.MenuItemRepository;
 import vn.edu.iuh.fit.thunderfood.repository.RestaurantRepository;
 
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
 @Service
 @Transactional
 public class PartnerMenuService {
@@ -26,16 +25,18 @@ public class PartnerMenuService {
     private final MenuCategoryRepository categoryRepository;
     private final MenuItemRepository menuItemRepository;
 
-    public PartnerMenuService(RestaurantRepository restaurantRepository,
-                              MenuCategoryRepository categoryRepository,
-                              MenuItemRepository menuItemRepository) {
+    public PartnerMenuService(
+            RestaurantRepository restaurantRepository,
+            MenuCategoryRepository categoryRepository,
+            MenuItemRepository menuItemRepository) {
         this.restaurantRepository = restaurantRepository;
         this.categoryRepository = categoryRepository;
         this.menuItemRepository = menuItemRepository;
     }
 
     private RestaurantEntity checkOwnership(Long ownerId, Long restaurantId) {
-        return restaurantRepository.findByIdAndOwnerUserId(restaurantId, ownerId)
+        return restaurantRepository
+                .findByIdAndOwnerUserId(restaurantId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin quán"));
     }
 
@@ -54,9 +55,11 @@ public class PartnerMenuService {
     @Transactional(readOnly = true)
     public List<MenuCategoryResponseDto> listCategories(Long ownerId, Long restaurantId) {
         checkOwnership(ownerId, restaurantId);
-        List<MenuCategoryEntity> categories = categoryRepository.findByRestaurantIdOrderByDisplayOrderAscIdAsc(restaurantId);
+        List<MenuCategoryEntity> categories =
+                categoryRepository.findByRestaurantIdOrderByDisplayOrderAscIdAsc(restaurantId);
 
-        List<MenuItemEntity> items = menuItemRepository.findByRestaurantIdAndDeletedFalseOrderByCreatedAtDesc(restaurantId);
+        List<MenuItemEntity> items =
+                menuItemRepository.findByRestaurantIdAndDeletedFalseOrderByCreatedAtDesc(restaurantId);
         Map<Long, Long> counts = items.stream()
                 .filter(i -> i.getCategoryId() != null)
                 .collect(Collectors.groupingBy(MenuItemEntity::getCategoryId, Collectors.counting()));
@@ -68,8 +71,7 @@ public class PartnerMenuService {
                         cat.getCategoryName(),
                         cat.getDisplayOrder(),
                         counts.getOrDefault(cat.getId(), 0L),
-                        cat.isVisible()
-                ))
+                        cat.isVisible()))
                 .toList();
     }
 
@@ -88,12 +90,20 @@ public class PartnerMenuService {
         }
         MenuCategoryEntity entity = new MenuCategoryEntity(restaurantId, name, order);
         entity = categoryRepository.save(entity);
-        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), 0L, entity.isVisible());
+        return new MenuCategoryResponseDto(
+                entity.getId(),
+                entity.getRestaurantId(),
+                entity.getCategoryName(),
+                entity.getDisplayOrder(),
+                0L,
+                entity.isVisible());
     }
 
-    public MenuCategoryResponseDto updateCategory(Long ownerId, Long restaurantId, Long categoryId, MenuCategoryRequestDto request) {
+    public MenuCategoryResponseDto updateCategory(
+            Long ownerId, Long restaurantId, Long categoryId, MenuCategoryRequestDto request) {
         checkOwnership(ownerId, restaurantId);
-        MenuCategoryEntity entity = categoryRepository.findByIdAndRestaurantId(categoryId, restaurantId)
+        MenuCategoryEntity entity = categoryRepository
+                .findByIdAndRestaurantId(categoryId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục"));
 
         String name = request.categoryName() != null ? request.categoryName().trim() : "";
@@ -114,17 +124,25 @@ public class PartnerMenuService {
         categoryRepository.save(entity);
 
         long count = menuItemRepository.countByCategoryIdAndDeletedFalse(categoryId);
-        return new MenuCategoryResponseDto(entity.getId(), entity.getRestaurantId(), entity.getCategoryName(), entity.getDisplayOrder(), count, entity.isVisible());
+        return new MenuCategoryResponseDto(
+                entity.getId(),
+                entity.getRestaurantId(),
+                entity.getCategoryName(),
+                entity.getDisplayOrder(),
+                count,
+                entity.isVisible());
     }
 
     public void deleteCategory(Long ownerId, Long restaurantId, Long categoryId) {
         checkOwnership(ownerId, restaurantId);
-        MenuCategoryEntity entity = categoryRepository.findByIdAndRestaurantId(categoryId, restaurantId)
+        MenuCategoryEntity entity = categoryRepository
+                .findByIdAndRestaurantId(categoryId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục"));
 
         long itemCount = menuItemRepository.countByCategoryIdAndDeletedFalse(categoryId);
         if (itemCount > 0) {
-            throw new BusinessException("Không thể xóa nhóm đang chứa " + itemCount + " món ăn. Vui lòng chuyển hoặc xóa các món trước.");
+            throw new BusinessException(
+                    "Không thể xóa nhóm đang chứa " + itemCount + " món ăn. Vui lòng chuyển hoặc xóa các món trước.");
         }
 
         // Gỡ liên kết các món đã xóa mềm (nếu có) trước khi xóa nhóm
@@ -136,14 +154,16 @@ public class PartnerMenuService {
     @Transactional(readOnly = true)
     public List<MenuItemResponseDto> listItems(Long ownerId, Long restaurantId) {
         checkOwnership(ownerId, restaurantId);
-        List<MenuItemEntity> items = menuItemRepository.findByRestaurantIdAndDeletedFalseOrderByCreatedAtDesc(restaurantId);
+        List<MenuItemEntity> items =
+                menuItemRepository.findByRestaurantIdAndDeletedFalseOrderByCreatedAtDesc(restaurantId);
         return items.stream().map(this::toItemDto).toList();
     }
 
     @Transactional(readOnly = true)
     public MenuItemResponseDto getItem(Long ownerId, Long restaurantId, Long itemId) {
         checkOwnership(ownerId, restaurantId);
-        MenuItemEntity item = menuItemRepository.findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
+        MenuItemEntity item = menuItemRepository
+                .findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
         return toItemDto(item);
     }
@@ -153,7 +173,8 @@ public class PartnerMenuService {
 
         MenuCategoryEntity category = null;
         if (request.categoryId() != null) {
-            category = categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
+            category = categoryRepository
+                    .findByIdAndRestaurantId(request.categoryId(), restaurantId)
                     .orElseThrow(() -> new BusinessException("Danh mục được chọn không hợp lệ hoặc không thuộc quán"));
         }
 
@@ -162,7 +183,10 @@ public class PartnerMenuService {
         item.setCategoryId(request.categoryId());
         item.setCategory(category);
         item.setItemName(request.itemName().trim());
-        item.setDescription(request.description() != null && !request.description().trim().isEmpty() ? request.description().trim() : null);
+        item.setDescription(
+                request.description() != null && !request.description().trim().isEmpty()
+                        ? request.description().trim()
+                        : null);
         item.setPrice(request.price());
         item.setImageUrl(normalizeImageUrl(request.imageUrl()));
         item.setAvailable(request.available() != null ? request.available() : Boolean.TRUE);
@@ -175,19 +199,24 @@ public class PartnerMenuService {
 
     public MenuItemResponseDto updateItem(Long ownerId, Long restaurantId, Long itemId, MenuItemRequestDto request) {
         checkOwnership(ownerId, restaurantId);
-        MenuItemEntity item = menuItemRepository.findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
+        MenuItemEntity item = menuItemRepository
+                .findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
 
         MenuCategoryEntity category = null;
         if (request.categoryId() != null) {
-            category = categoryRepository.findByIdAndRestaurantId(request.categoryId(), restaurantId)
+            category = categoryRepository
+                    .findByIdAndRestaurantId(request.categoryId(), restaurantId)
                     .orElseThrow(() -> new BusinessException("Danh mục được chọn không hợp lệ hoặc không thuộc quán"));
         }
 
         item.setCategoryId(request.categoryId());
         item.setCategory(category);
         item.setItemName(request.itemName().trim());
-        item.setDescription(request.description() != null && !request.description().trim().isEmpty() ? request.description().trim() : null);
+        item.setDescription(
+                request.description() != null && !request.description().trim().isEmpty()
+                        ? request.description().trim()
+                        : null);
         item.setPrice(request.price());
         if (request.imageUrl() != null) {
             item.setImageUrl(normalizeImageUrl(request.imageUrl()));
@@ -202,7 +231,8 @@ public class PartnerMenuService {
 
     public MenuItemResponseDto toggleAvailability(Long ownerId, Long restaurantId, Long itemId, Boolean available) {
         checkOwnership(ownerId, restaurantId);
-        MenuItemEntity item = menuItemRepository.findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
+        MenuItemEntity item = menuItemRepository
+                .findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
 
         boolean newStatus = available != null ? available : !Boolean.TRUE.equals(item.getAvailable());
@@ -213,7 +243,8 @@ public class PartnerMenuService {
 
     public void deleteItem(Long ownerId, Long restaurantId, Long itemId) {
         checkOwnership(ownerId, restaurantId);
-        MenuItemEntity item = menuItemRepository.findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
+        MenuItemEntity item = menuItemRepository
+                .findByIdAndRestaurantIdAndDeletedFalse(itemId, restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
 
         // Xóa mềm
@@ -232,10 +263,12 @@ public class PartnerMenuService {
     public MenuItemResponseDto toItemDto(MenuItemEntity item) {
         String catName = null;
         if (item.getCategoryId() != null) {
-            if (item.getCategory() != null && item.getCategoryId().equals(item.getCategory().getId())) {
+            if (item.getCategory() != null
+                    && item.getCategoryId().equals(item.getCategory().getId())) {
                 catName = item.getCategory().getCategoryName();
             } else {
-                catName = categoryRepository.findById(item.getCategoryId())
+                catName = categoryRepository
+                        .findById(item.getCategoryId())
                         .map(MenuCategoryEntity::getCategoryName)
                         .orElse(null);
             }
@@ -254,7 +287,6 @@ public class PartnerMenuService {
                 item.getApprovalStatus(),
                 item.getStatusReason(),
                 item.getCreatedAt(),
-                item.getUpdatedAt()
-        );
+                item.getUpdatedAt());
     }
 }

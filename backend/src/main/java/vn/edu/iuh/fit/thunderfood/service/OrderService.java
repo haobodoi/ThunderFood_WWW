@@ -1,5 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.*;
+import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.text;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,12 +24,6 @@ import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.OrderRepository;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.*;
-import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.text;
 
 /**
  * Luồng đơn: PENDING -> CONFIRMED -> PREPARING -> DELIVERING -> COMPLETED; PENDING -> CANCELLED (khách);
@@ -44,8 +44,12 @@ public class OrderService {
     private final ApplicationEventPublisher publisher;
     private final OrderPaymentService payments;
 
-    public OrderService(OrderRepository orders, CustomerRules rules, OrderEvents events,
-                        ApplicationEventPublisher publisher, OrderPaymentService payments) {
+    public OrderService(
+            OrderRepository orders,
+            CustomerRules rules,
+            OrderEvents events,
+            ApplicationEventPublisher publisher,
+            OrderPaymentService payments) {
         this.orders = orders;
         this.rules = rules;
         this.events = events;
@@ -76,7 +80,9 @@ public class OrderService {
         var pageable = page(page);
         var result = switch (group == null ? "ALL" : group) {
             case "ALL" -> orders.findByCustomerId(customer, pageable);
-            case "PROCESSING" -> orders.findByCustomerIdAndOrderStatusIn(customer, List.of(PENDING, CONFIRMED, PREPARING, DELIVERING), pageable);
+            case "PROCESSING" ->
+                orders.findByCustomerIdAndOrderStatusIn(
+                        customer, List.of(PENDING, CONFIRMED, PREPARING, DELIVERING), pageable);
             case "COMPLETED" -> orders.findByCustomerIdAndOrderStatusIn(customer, List.of(COMPLETED), pageable);
             case "CLOSED" -> orders.findByCustomerIdAndOrderStatusIn(customer, List.of(CANCELLED, REJECTED), pageable);
             default -> throw new BusinessException("Nhóm đơn hàng không hợp lệ");
@@ -87,18 +93,15 @@ public class OrderService {
     @Transactional(readOnly = true)
     public CustomerOrder get(long customer, long id) {
         rules.actor(customer, CUSTOMER_ROLE, false);
-        var order = orders.findByIdAndCustomerId(id, customer)
-                .orElseThrow(OrderService::notFound);
+        var order = orders.findByIdAndCustomerId(id, customer).orElseThrow(OrderService::notFound);
         return CustomerOrder.from(order, payments.qr(order));
     }
 
     public CustomerOrder cancel(long customer, long id, OrderReason request) {
         rules.actor(customer, CUSTOMER_ROLE, true);
-        var order = orders.findWithLockByIdAndCustomerId(id, customer)
-                .orElseThrow(OrderService::notFound);
+        var order = orders.findWithLockByIdAndCustomerId(id, customer).orElseThrow(OrderService::notFound);
         if (order.getOrderStatus() != PENDING || order.getPaymentStatus() != OrderPaymentStatusEnum.UNPAID)
-            throw new BusinessException(
-                    "Đơn đã được quán tiếp nhận nên không thể tự hủy. Vui lòng liên hệ quán.");
+            throw new BusinessException("Đơn đã được quán tiếp nhận nên không thể tự hủy. Vui lòng liên hệ quán.");
         close(order, CANCELLED, text(request.reason(), 5, 500));
         changed(order);
         return CustomerOrder.from(order, payments.qr(order));
@@ -162,17 +165,17 @@ public class OrderService {
     private void refund(OrderEntity order) {
         if (!order.isClosed() || order.getPaymentStatus() != OrderPaymentStatusEnum.PAID)
             throw new BusinessException("Chỉ hoàn tiền được đơn đã thanh toán và đã hủy hoặc bị từ chối");
-        order.settle(OrderPaymentStatusEnum.REFUNDED, PaymentRecordStatusEnum.REFUNDED, "MANUAL",
-                rules.now());
+        order.settle(OrderPaymentStatusEnum.REFUNDED, PaymentRecordStatusEnum.REFUNDED, "MANUAL", rules.now());
         changed(order);
     }
 
     /** Admin uses exactly the partner state machine, with a locked row and stale-screen check. */
-    public void administer(long id,
-                           String action,
-                           OrderStatusEnum expectedStatus,
-                           OrderPaymentStatusEnum expectedPayment,
-                           OrderStatus request) {
+    public void administer(
+            long id,
+            String action,
+            OrderStatusEnum expectedStatus,
+            OrderPaymentStatusEnum expectedPayment,
+            OrderStatus request) {
         var order = orders.findWithLockById(id).orElseThrow(OrderService::notFound);
         if (order.getOrderStatus() != expectedStatus || order.getPaymentStatus() != expectedPayment)
             throw new ConcurrentUpdateException();
@@ -198,8 +201,7 @@ public class OrderService {
     }
 
     private OrderEntity ownedOrder(long partner, long id) {
-        return orders.findWithLockByIdAndRestaurantOwnerUserId(id, partner)
-                .orElseThrow(OrderService::notFound);
+        return orders.findWithLockByIdAndRestaurantOwnerUserId(id, partner).orElseThrow(OrderService::notFound);
     }
 
     private static ResourceNotFoundException notFound() {

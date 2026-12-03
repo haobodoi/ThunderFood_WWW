@@ -1,20 +1,18 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
 
 @Entity
 @Table(
         name = "menu_items",
         indexes = {
-                @Index(name = "idx_items_browse", columnList = "restaurant_id, is_deleted, approval_status, is_available"),
-                @Index(name = "idx_items_category", columnList = "category_id"),
-                @Index(name = "idx_items_name", columnList = "item_name")
-        }
-)
+            @Index(name = "idx_items_browse", columnList = "restaurant_id, is_deleted, approval_status, is_available"),
+            @Index(name = "idx_items_category", columnList = "category_id"),
+            @Index(name = "idx_items_name", columnList = "item_name")
+        })
 public class MenuItemEntity {
 
     @Id
@@ -73,8 +71,7 @@ public class MenuItemEntity {
     @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    public MenuItemEntity() {
-    }
+    public MenuItemEntity() {}
 
     public Long getId() {
         return id;

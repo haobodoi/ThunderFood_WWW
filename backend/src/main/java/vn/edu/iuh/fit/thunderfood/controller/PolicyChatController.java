@@ -12,7 +12,9 @@ import vn.edu.iuh.fit.thunderfood.service.PolicyAssistantService.PolicyAnswer;
 public class PolicyChatController {
     private final PolicyAssistantService assistant;
 
-    public PolicyChatController(PolicyAssistantService assistant) { this.assistant = assistant; }
+    public PolicyChatController(PolicyAssistantService assistant) {
+        this.assistant = assistant;
+    }
 
     @PostMapping("/policy-chat")
     public PolicyAnswer ask(@Valid @RequestBody PolicyQuestion request) {

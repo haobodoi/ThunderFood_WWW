@@ -1,17 +1,5 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import vn.edu.iuh.fit.thunderfood.dto.*;
-import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
-import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
-import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
-import vn.edu.iuh.fit.thunderfood.service.PartnerMenuService;
-
-import java.math.BigDecimal;
-import java.util.List;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -20,6 +8,17 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import vn.edu.iuh.fit.thunderfood.dto.*;
+import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
+import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
+import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
+import vn.edu.iuh.fit.thunderfood.service.PartnerMenuService;
 
 @WebMvcTest(PartnerMenuController.class)
 class PartnerMenuControllerTest extends ControllerWebMvcTestSupport {
@@ -32,16 +31,24 @@ class PartnerMenuControllerTest extends ControllerWebMvcTestSupport {
 
     private static MenuItemResponseDto sampleItem(long id, boolean available) {
         return new MenuItemResponseDto(
-                id, 1L, 5L, "Món chính", "Cơm sườn nướng", "Sườn cốt lết",
-                new BigDecimal("45000"), "/uploads/public/suon.jpg", available,
-                ApprovalStatusEnum.APPROVED, null, null, null
-        );
+                id,
+                1L,
+                5L,
+                "Món chính",
+                "Cơm sườn nướng",
+                "Sườn cốt lết",
+                new BigDecimal("45000"),
+                "/uploads/public/suon.jpg",
+                available,
+                ApprovalStatusEnum.APPROVED,
+                null,
+                null,
+                null);
     }
 
     @Test
     void updatesOpenStatusAndRejectsCustomerRole() throws Exception {
-        when(partnerMenuService.updateOpenStatus(PARTNER_ID, 1L, false))
-                .thenReturn(new RestaurantOpenStatusDto(false));
+        when(partnerMenuService.updateOpenStatus(PARTNER_ID, 1L, false)).thenReturn(new RestaurantOpenStatusDto(false));
 
         mvc.perform(put(BASE + "/status")
                         .with(account(PARTNER_ID, "RESTAURANT_PARTNER"))
@@ -66,14 +73,15 @@ class PartnerMenuControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void managesCategoriesAndBlocksDeletingNonEmptyCategory() throws Exception {
-        when(partnerMenuService.listCategories(PARTNER_ID, 1L)).thenReturn(List.of(
-                new MenuCategoryResponseDto(5L, 1L, "Món chính", 1, 3L, true),
-                new MenuCategoryResponseDto(6L, 1L, "Đồ uống ẩn", 2, 1L, false)
-        ));
+        when(partnerMenuService.listCategories(PARTNER_ID, 1L))
+                .thenReturn(List.of(
+                        new MenuCategoryResponseDto(5L, 1L, "Món chính", 1, 3L, true),
+                        new MenuCategoryResponseDto(6L, 1L, "Đồ uống ẩn", 2, 1L, false)));
         when(partnerMenuService.createCategory(eq(PARTNER_ID), eq(1L), any(MenuCategoryRequestDto.class)))
                 .thenReturn(new MenuCategoryResponseDto(7L, 1L, "Tráng miệng", 3, 0L, true));
         doThrow(new BusinessException("Không thể xóa nhóm đang chứa 3 món ăn. Vui lòng chuyển hoặc xóa các món trước."))
-                .when(partnerMenuService).deleteCategory(PARTNER_ID, 1L, 5L);
+                .when(partnerMenuService)
+                .deleteCategory(PARTNER_ID, 1L, 5L);
 
         mvc.perform(get(BASE + "/categories").with(account(PARTNER_ID, "RESTAURANT_PARTNER")))
                 .andExpect(status().isOk())
@@ -117,10 +125,10 @@ class PartnerMenuControllerTest extends ControllerWebMvcTestSupport {
     void createsUpdatesTogglesAndDeletesMenuItemsWithValidation() throws Exception {
         when(partnerMenuService.createItem(eq(PARTNER_ID), eq(1L), any(MenuItemRequestDto.class)))
                 .thenReturn(sampleItem(10L, true));
-        when(partnerMenuService.toggleAvailability(PARTNER_ID, 1L, 10L, false))
-                .thenReturn(sampleItem(10L, false));
+        when(partnerMenuService.toggleAvailability(PARTNER_ID, 1L, 10L, false)).thenReturn(sampleItem(10L, false));
         doThrow(new ResourceNotFoundException("Không tìm thấy món ăn"))
-                .when(partnerMenuService).deleteItem(PARTNER_ID, 1L, 999L);
+                .when(partnerMenuService)
+                .deleteItem(PARTNER_ID, 1L, 999L);
 
         mvc.perform(post(BASE + "/items")
                         .with(account(PARTNER_ID, "RESTAURANT_PARTNER"))

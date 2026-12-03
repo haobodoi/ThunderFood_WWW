@@ -1,17 +1,5 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import vn.edu.iuh.fit.thunderfood.dto.RestaurantProfileUpdateDtos.Response;
-import vn.edu.iuh.fit.thunderfood.dto.RestaurantProfileUpdateDtos.Save;
-import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
-import vn.edu.iuh.fit.thunderfood.exception.FieldValidationException;
-import vn.edu.iuh.fit.thunderfood.service.RestaurantProfileUpdateService;
-
-import java.util.List;
-import java.util.Map;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -20,6 +8,17 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import vn.edu.iuh.fit.thunderfood.dto.RestaurantProfileUpdateDtos.Response;
+import vn.edu.iuh.fit.thunderfood.dto.RestaurantProfileUpdateDtos.Save;
+import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
+import vn.edu.iuh.fit.thunderfood.exception.FieldValidationException;
+import vn.edu.iuh.fit.thunderfood.service.RestaurantProfileUpdateService;
 
 @WebMvcTest(RestaurantProfileUpdateController.class)
 class RestaurantProfileUpdateControllerTest extends ControllerWebMvcTestSupport {
@@ -84,8 +83,7 @@ class RestaurantProfileUpdateControllerTest extends ControllerWebMvcTestSupport 
         when(service.save(eq(PARTNER_ID), eq(1L), any(Save.class))).thenReturn(sampleResponse(10L, "DRAFT", 2L));
         when(service.submit(PARTNER_ID, 1L, 2L)).thenReturn(sampleResponse(10L, "PENDING", 3L));
 
-        mvc.perform(get("/api/partner/restaurants/1/profile-update")
-                        .with(account(PARTNER_ID, "RESTAURANT_PARTNER")))
+        mvc.perform(get("/api/partner/restaurants/1/profile-update").with(account(PARTNER_ID, "RESTAURANT_PARTNER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.requestId").value(10))
                 .andExpect(jsonPath("$.status").value("DRAFT"));
@@ -126,8 +124,8 @@ class RestaurantProfileUpdateControllerTest extends ControllerWebMvcTestSupport 
     @Test
     void mapsF01AndF02FieldValidationErrorsOnSave() throws Exception {
         when(service.save(eq(PARTNER_ID), eq(1L), any(Save.class)))
-                .thenThrow(new FieldValidationException("Thứ 2: tối đa 3 khung giờ",
-                        Map.of("openingHours", "Thứ 2: tối đa 3 khung giờ")));
+                .thenThrow(new FieldValidationException(
+                        "Thứ 2: tối đa 3 khung giờ", Map.of("openingHours", "Thứ 2: tối đa 3 khung giờ")));
 
         mvc.perform(put("/api/partner/restaurants/1/profile-update")
                         .with(account(PARTNER_ID, "RESTAURANT_PARTNER"))

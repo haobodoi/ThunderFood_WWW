@@ -1,10 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import org.hibernate.annotations.Immutable;
 import vn.edu.iuh.fit.thunderfood.enums.ReviewStatusEnum;
-
-import java.time.LocalDateTime;
 
 /** Bảng review_moderation_logs: chỉ ghi thêm, @Immutable để Hibernate không bao giờ sinh UPDATE. */
 @Entity
@@ -38,15 +37,15 @@ public class ReviewModerationLogEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected ReviewModerationLogEntity() {
-    }
+    protected ReviewModerationLogEntity() {}
 
-    public ReviewModerationLogEntity(CustomerReviewEntity review,
-                                     Long adminId,
-                                     ReviewStatusEnum fromStatus,
-                                     ReviewStatusEnum toStatus,
-                                     String reason,
-                                     LocalDateTime now) {
+    public ReviewModerationLogEntity(
+            CustomerReviewEntity review,
+            Long adminId,
+            ReviewStatusEnum fromStatus,
+            ReviewStatusEnum toStatus,
+            String reason,
+            LocalDateTime now) {
         this.review = review;
         this.adminId = adminId;
         this.fromStatus = fromStatus;

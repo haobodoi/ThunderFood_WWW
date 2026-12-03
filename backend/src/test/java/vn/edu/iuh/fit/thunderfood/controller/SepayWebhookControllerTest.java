@@ -1,5 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -7,7 +13,6 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,17 +27,13 @@ import vn.edu.iuh.fit.thunderfood.dto.SepayTransfer;
 import vn.edu.iuh.fit.thunderfood.service.OrderPaymentService;
 import vn.edu.iuh.fit.thunderfood.service.SepayConfiguration;
 
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-@WebMvcTest(controllers = {SepayWebhookController.class, SepayMockController.class}, properties = {
-        "app.sepay.webhook-secret=" + SepayWebhookControllerTest.TEST_SECRET,
-        "app.sepay.bank-accounts=",
-        "app.sepay.mock-token="
-})
+@WebMvcTest(
+        controllers = {SepayWebhookController.class, SepayMockController.class},
+        properties = {
+            "app.sepay.webhook-secret=" + SepayWebhookControllerTest.TEST_SECRET,
+            "app.sepay.bank-accounts=",
+            "app.sepay.mock-token="
+        })
 @ActiveProfiles("test")
 @Import({SepayConfiguration.class, BusinessClockConfig.class})
 class SepayWebhookControllerTest extends ControllerWebMvcTestSupport {
@@ -51,7 +52,8 @@ class SepayWebhookControllerTest extends ControllerWebMvcTestSupport {
             }
             """;
 
-    @MockitoBean OrderPaymentService payments;
+    @MockitoBean
+    OrderPaymentService payments;
 
     @Test
     void acceptsSignedRawJsonAndPassesTransferToReconciliation() throws Exception {
@@ -59,9 +61,18 @@ class SepayWebhookControllerTest extends ControllerWebMvcTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        verify(payments).reconcileSepay(new SepayTransfer(123L, "MBBank",
-                LocalDateTime.of(2026, 11, 30, 12, 34, 56), "0123456789", null, null,
-                "Thanh toán TF20261130AB2345", "in", new BigDecimal("79000"), null));
+        verify(payments)
+                .reconcileSepay(new SepayTransfer(
+                        123L,
+                        "MBBank",
+                        LocalDateTime.of(2026, 11, 30, 12, 34, 56),
+                        "0123456789",
+                        null,
+                        null,
+                        "Thanh toán TF20261130AB2345",
+                        "in",
+                        new BigDecimal("79000"),
+                        null));
     }
 
     @Test
@@ -108,7 +119,8 @@ class SepayWebhookControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void mockRouteIsAbsentOutsideMockProfile() throws Exception {
-        mvc.perform(post("/api/webhooks/sepay/mock").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/webhooks/sepay/mock")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"TF20261130AB2345\"}"))
                 .andExpect(status().isNotFound());
         verifyNoInteractions(payments);
@@ -118,7 +130,9 @@ class SepayWebhookControllerTest extends ControllerWebMvcTestSupport {
         var mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(TEST_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         byte[] signature = mac.doFinal((timestamp + "." + body).getBytes(StandardCharsets.UTF_8));
-        return post(PATH).contentType(MediaType.APPLICATION_JSON).content(body)
+        return post(PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
                 .header("X-SePay-Timestamp", Long.toString(timestamp))
                 .header("X-SePay-Signature", "sha256=" + HexFormat.of().formatHex(signature));
     }

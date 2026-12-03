@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 /** Bảng review_images. uq_review_image_slot: mỗi slot 1..5 chỉ có một ảnh trong một đánh giá. */
@@ -27,8 +26,7 @@ public class ReviewImageEntity {
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected ReviewImageEntity() {
-    }
+    protected ReviewImageEntity() {}
 
     public ReviewImageEntity(CustomerReviewEntity review, String fileKey, Integer displayOrder) {
         this.review = review;

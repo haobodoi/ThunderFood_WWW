@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 /** Bảng review_replies. Xóa mềm giữ nguyên content (NOT NULL) và tăng version để khôi phục trên cùng dòng. */
@@ -36,8 +35,7 @@ public class ReviewReplyEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    protected ReviewReplyEntity() {
-    }
+    protected ReviewReplyEntity() {}
 
     public ReviewReplyEntity(CustomerReviewEntity review, Long partnerId, String content) {
         this.review = review;

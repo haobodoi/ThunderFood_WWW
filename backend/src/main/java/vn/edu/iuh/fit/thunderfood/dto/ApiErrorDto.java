@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-
 import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalTime;
 
 @Entity
@@ -25,8 +24,7 @@ public class OpeningHourEntity {
     @Column(name = "close_time", nullable = false)
     private LocalTime closeTime;
 
-    public OpeningHourEntity() {
-    }
+    public OpeningHourEntity() {}
 
     public OpeningHourEntity(RestaurantEntity restaurant, Integer dayOfWeek, LocalTime openTime, LocalTime closeTime) {
         this.restaurant = restaurant;
@@ -35,13 +33,39 @@ public class OpeningHourEntity {
         this.closeTime = closeTime;
     }
 
-    public Long getId() { return id; }
-    public RestaurantEntity getRestaurant() { return restaurant; }
-    public void setRestaurant(RestaurantEntity restaurant) { this.restaurant = restaurant; }
-    public Integer getDayOfWeek() { return dayOfWeek; }
-    public void setDayOfWeek(Integer dayOfWeek) { this.dayOfWeek = dayOfWeek; }
-    public LocalTime getOpenTime() { return openTime; }
-    public void setOpenTime(LocalTime openTime) { this.openTime = openTime; }
-    public LocalTime getCloseTime() { return closeTime; }
-    public void setCloseTime(LocalTime closeTime) { this.closeTime = closeTime; }
+    public Long getId() {
+        return id;
+    }
+
+    public RestaurantEntity getRestaurant() {
+        return restaurant;
+    }
+
+    public void setRestaurant(RestaurantEntity restaurant) {
+        this.restaurant = restaurant;
+    }
+
+    public Integer getDayOfWeek() {
+        return dayOfWeek;
+    }
+
+    public void setDayOfWeek(Integer dayOfWeek) {
+        this.dayOfWeek = dayOfWeek;
+    }
+
+    public LocalTime getOpenTime() {
+        return openTime;
+    }
+
+    public void setOpenTime(LocalTime openTime) {
+        this.openTime = openTime;
+    }
+
+    public LocalTime getCloseTime() {
+        return closeTime;
+    }
+
+    public void setCloseTime(LocalTime closeTime) {
+        this.closeTime = closeTime;
+    }
 }

@@ -1,5 +1,7 @@
 package vn.edu.iuh.fit.thunderfood.handler;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +20,6 @@ import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
 import vn.edu.iuh.fit.thunderfood.exception.FieldValidationException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -35,14 +34,12 @@ public class GlobalExceptionHandler {
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
-        return ResponseEntity.badRequest()
-                .body(new ApiErrorDto("VALIDATION_ERROR", "Dữ liệu chưa hợp lệ", errors));
+        return ResponseEntity.badRequest().body(new ApiErrorDto("VALIDATION_ERROR", "Dữ liệu chưa hợp lệ", errors));
     }
 
     @ExceptionHandler(FieldValidationException.class)
     public ResponseEntity<ApiErrorDto> fieldErrors(FieldValidationException ex) {
-        return ResponseEntity.badRequest()
-                .body(new ApiErrorDto("VALIDATION_ERROR", ex.getMessage(), ex.getErrors()));
+        return ResponseEntity.badRequest().body(new ApiErrorDto("VALIDATION_ERROR", ex.getMessage(), ex.getErrors()));
     }
 
     @ExceptionHandler(BusinessException.class)
@@ -61,19 +58,20 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            HttpMessageNotReadableException.class,
-            MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class,
-            MissingServletRequestPartException.class
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class,
+        MissingServletRequestPartException.class
     })
     public ResponseEntity<ApiErrorDto> badRequest(Exception ex) {
-        return ResponseEntity.badRequest()
-                .body(ApiErrorDto.of("BAD_REQUEST", "Dữ liệu gửi lên không đúng định dạng"));
+        return ResponseEntity.badRequest().body(ApiErrorDto.of("BAD_REQUEST", "Dữ liệu gửi lên không đúng định dạng"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorDto> conflict(DataIntegrityViolationException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiErrorDto.of("CONFLICT", "Dữ liệu đã tồn tại hoặc tham chiếu không hợp lệ. Vui lòng tải lại trước khi thử lại."));
+                .body(ApiErrorDto.of(
+                        "CONFLICT",
+                        "Dữ liệu đã tồn tại hoặc tham chiếu không hợp lệ. Vui lòng tải lại trước khi thử lại."));
     }
 }

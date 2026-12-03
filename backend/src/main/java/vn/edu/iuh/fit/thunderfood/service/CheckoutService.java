@@ -1,7 +1,17 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.text;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,17 +35,6 @@ import vn.edu.iuh.fit.thunderfood.repository.SepayPaymentRepository.Recipient;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
 import vn.edu.iuh.fit.thunderfood.util.OrderCodeUtil;
 
-import java.math.BigDecimal;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.text;
-
 @Service
 @Transactional
 public class CheckoutService {
@@ -50,9 +49,15 @@ public class CheckoutService {
     private final ApplicationEventPublisher publisher;
     private final ObjectMapper json;
 
-    public CheckoutService(OrderRepository orders, RestaurantRepository restaurants, CartRepository cartRepository,
-                           CustomerRules rules, CartService carts, OrderPaymentService payments,
-                           ApplicationEventPublisher publisher, ObjectMapper json) {
+    public CheckoutService(
+            OrderRepository orders,
+            RestaurantRepository restaurants,
+            CartRepository cartRepository,
+            CustomerRules rules,
+            CartService carts,
+            OrderPaymentService payments,
+            ApplicationEventPublisher publisher,
+            ObjectMapper json) {
         this.orders = orders;
         this.restaurants = restaurants;
         this.cartRepository = cartRepository;
@@ -71,11 +76,23 @@ public class CheckoutService {
         BigDecimal subtotal = cart.subtotal();
         BigDecimal total = subtotal.add(restaurant.getDeliveryFee());
         var lines = cart.items().stream()
-                .map(line -> new CheckoutLine(line.cartItemId(), line.itemName(), line.quantity(),
-                        line.lineTotal(), line.note(), line.available()))
+                .map(line -> new CheckoutLine(
+                        line.cartItemId(),
+                        line.itemName(),
+                        line.quantity(),
+                        line.lineTotal(),
+                        line.note(),
+                        line.available()))
                 .toList();
-        return new CheckoutPreview(cartId, cart.version(), restaurant.getRestaurantName(), lines, subtotal,
-                restaurant.getDeliveryFee(), total, payments.recipient(restaurant, total).isPresent());
+        return new CheckoutPreview(
+                cartId,
+                cart.version(),
+                restaurant.getRestaurantName(),
+                lines,
+                subtotal,
+                restaurant.getDeliveryFee(),
+                total,
+                payments.recipient(restaurant, total).isPresent());
     }
 
     public CustomerOrder checkout(long customer, UUID requestId, Checkout request) {
@@ -91,15 +108,16 @@ public class CheckoutService {
             }
         }
         // Khóa giỏ và kiểm tra version để bấm đặt hai lần hoặc hai tab chỉ tạo được một đơn.
-        var lockedCart = cartRepository.findWithLockByIdAndCustomerId(request.cartId(), customer)
+        var lockedCart = cartRepository
+                .findWithLockByIdAndCustomerId(request.cartId(), customer)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng"));
         if (!lockedCart.getVersion().equals(request.version())) throw new ConcurrentUpdateException();
         PaymentMethodEnum method = request.paymentMethod();
         String name = InputNormalizerUtil.text(request.recipientName());
         String phone = InputNormalizerUtil.phone(request.recipientPhone());
         if (phone == null || !phone.matches("^0\\d{9}$"))
-            throw new FieldValidationException("Dữ liệu chưa hợp lệ",
-                    Map.of("recipientPhone", "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0"));
+            throw new FieldValidationException(
+                    "Dữ liệu chưa hợp lệ", Map.of("recipientPhone", "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0"));
         String address = InputNormalizerUtil.text(request.deliveryAddress());
         String note = text(request.note(), 0, 1000);
 
@@ -112,16 +130,34 @@ public class CheckoutService {
         if (total.compareTo(request.expectedTotal()) != 0 || !matchesPreview(lines, request.expectedLines()))
             throw new BusinessException(
                     "Món khả dụng, giá món hoặc phí giao hàng vừa thay đổi. Vui lòng kiểm tra lại đơn rồi đặt lại.");
-        Recipient recipient = method == PaymentMethodEnum.ONLINE ? payments.recipient(restaurant, total).orElse(null) : null;
+        Recipient recipient = method == PaymentMethodEnum.ONLINE
+                ? payments.recipient(restaurant, total).orElse(null)
+                : null;
         if (method == PaymentMethodEnum.ONLINE && recipient == null)
             throw new BusinessException(
                     "Quán chưa hỗ trợ thanh toán VietQR cho đơn này. Vui lòng chọn thanh toán khi nhận hàng.");
         var now = rules.now();
         String code = OrderCodeUtil.generate(now.toLocalDate());
-        var order = new OrderEntity(code, customer, restaurant, name, phone, address,
-                note.isEmpty() ? null : note, method, subtotal, restaurant.getDeliveryFee(), total, now);
+        var order = new OrderEntity(
+                code,
+                customer,
+                restaurant,
+                name,
+                phone,
+                address,
+                note.isEmpty() ? null : note,
+                method,
+                subtotal,
+                restaurant.getDeliveryFee(),
+                total,
+                now);
         for (var line : lines)
-            order.addItem(line.itemId(), line.itemName(), line.unitPrice(), line.quantity(), line.lineTotal(),
+            order.addItem(
+                    line.itemId(),
+                    line.itemName(),
+                    line.unitPrice(),
+                    line.quantity(),
+                    line.lineTotal(),
                     line.note().isEmpty() ? null : line.note());
         payments.initialize(order, recipient, now);
         if (requestId != null) order.registerCheckoutRequest(requestId.toString(), requestHash);
@@ -156,7 +192,6 @@ public class CheckoutService {
     }
 
     private RestaurantEntity restaurant(long id) {
-        return restaurants.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy quán"));
+        return restaurants.findById(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy quán"));
     }
 }

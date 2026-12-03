@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -43,8 +42,7 @@ public class CartItemEntity {
     @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected CartItemEntity() {
-    }
+    protected CartItemEntity() {}
 
     CartItemEntity(CartEntity cart, MenuItemEntity item, int quantity, String note) {
         this.cart = cart;

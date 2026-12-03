@@ -1,5 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +17,6 @@ import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
 import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-
 @Service
 public class AuthService {
 
@@ -25,9 +24,7 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UserRepository userRepository,
-                       RoleRepository roleRepository,
-                       PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
@@ -64,7 +61,8 @@ public class AuthService {
         }
 
         String roleCode = request.accountType().getRoleCode().name();
-        RoleEntity role = roleRepository.findByRoleCode(roleCode)
+        RoleEntity role = roleRepository
+                .findByRoleCode(roleCode)
                 .orElseThrow(() -> new IllegalStateException("Bảng roles chưa có role " + roleCode));
 
         UserEntity user = new UserEntity();
@@ -79,8 +77,6 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public Optional<UserResponseDto> findActiveUser(Long userId) {
-        return userRepository.findById(userId)
-                .filter(user -> !user.isLocked())
-                .map(UserResponseDto::from);
+        return userRepository.findById(userId).filter(user -> !user.isLocked()).map(UserResponseDto::from);
     }
 }

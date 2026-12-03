@@ -1,5 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.iuh.fit.thunderfood.dto.RestaurantRegistrationDto;
@@ -10,10 +13,6 @@ import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.RestaurantRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
-
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Set;
 
 @Service
 @Transactional
@@ -29,7 +28,8 @@ public class RestaurantReviewService {
     private final AdminAuditService audit;
     private final CustomerRules rules;
 
-    public RestaurantReviewService(RestaurantRepository restaurantRepository, AdminAuditService audit, CustomerRules rules) {
+    public RestaurantReviewService(
+            RestaurantRepository restaurantRepository, AdminAuditService audit, CustomerRules rules) {
         this.restaurantRepository = restaurantRepository;
         this.audit = audit;
         this.rules = rules;
@@ -57,7 +57,7 @@ public class RestaurantReviewService {
         restaurant.setStatusReason(null);
         restaurant.setReviewedBy(adminId);
         restaurant.setReviewedAt(rules.now());
-        audit.record(adminId,"RESTAURANT_APPROVE","restaurant:"+restaurantId,"Duyệt hồ sơ quán");
+        audit.record(adminId, "RESTAURANT_APPROVE", "restaurant:" + restaurantId, "Duyệt hồ sơ quán");
         return RestaurantRegistrationDto.from(restaurant);
     }
 
@@ -67,17 +67,19 @@ public class RestaurantReviewService {
         restaurant.setStatusReason(InputNormalizerUtil.text(reason));
         restaurant.setReviewedBy(adminId);
         restaurant.setReviewedAt(rules.now());
-        audit.record(adminId,"RESTAURANT_REJECT","restaurant:"+restaurantId,InputNormalizerUtil.text(reason));
+        audit.record(adminId, "RESTAURANT_REJECT", "restaurant:" + restaurantId, InputNormalizerUtil.text(reason));
         return RestaurantRegistrationDto.from(restaurant);
     }
 
     private RestaurantEntity find(Long restaurantId) {
-        return restaurantRepository.findByIdAndStatusIn(restaurantId, VISIBLE_TO_ADMIN)
+        return restaurantRepository
+                .findByIdAndStatusIn(restaurantId, VISIBLE_TO_ADMIN)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ quán"));
     }
 
     private RestaurantEntity findPending(Long restaurantId) {
-        RestaurantEntity restaurant = restaurantRepository.findWithLockById(restaurantId)
+        RestaurantEntity restaurant = restaurantRepository
+                .findWithLockById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ quán"));
         if (restaurant.getStatus() != RestaurantStatusEnum.PENDING) {
             throw new BusinessException("Chỉ xử lý được hồ sơ đang chờ duyệt");

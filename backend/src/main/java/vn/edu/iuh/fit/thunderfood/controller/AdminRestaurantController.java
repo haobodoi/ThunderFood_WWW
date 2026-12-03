@@ -1,6 +1,7 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,8 +16,6 @@ import vn.edu.iuh.fit.thunderfood.dto.RestaurantSummaryDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum;
 import vn.edu.iuh.fit.thunderfood.service.RestaurantReviewService;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/restaurants")
@@ -44,9 +43,10 @@ public class AdminRestaurantController {
     }
 
     @PostMapping("/{id}/reject")
-    public RestaurantRegistrationDto reject(@AuthenticationPrincipal UserDetailsDto principal,
-                                            @PathVariable Long id,
-                                            @Valid @RequestBody RejectRequestDto request) {
+    public RestaurantRegistrationDto reject(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long id,
+            @Valid @RequestBody RejectRequestDto request) {
         return reviewService.reject(principal.getId(), id, request.reason());
     }
 }

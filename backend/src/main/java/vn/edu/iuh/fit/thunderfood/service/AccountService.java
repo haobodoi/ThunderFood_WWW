@@ -1,5 +1,7 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.Map;
+import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,9 +16,6 @@ import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
 import vn.edu.iuh.fit.thunderfood.util.PasswordRules;
-
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @Transactional
@@ -34,7 +33,8 @@ public class AccountService {
     }
 
     private vn.edu.iuh.fit.thunderfood.entity.UserEntity editable(long id) {
-        var user = users.findWithLockById(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản"));
+        var user =
+                users.findWithLockById(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản"));
         if (!EDITABLE_ROLES.contains(user.getRole().getRoleCode()))
             throw new BusinessException("Vai trò này không có quyền tự chỉnh sửa tài khoản");
         return user;
@@ -44,7 +44,8 @@ public class AccountService {
         var user = editable(id);
         String phone = InputNormalizerUtil.phone(request.phone());
         if (users.existsByPhoneAndIdNot(phone, id))
-            throw new FieldValidationException("Thông tin cá nhân chưa hợp lệ", Map.of("phone", "Số điện thoại này đã được đăng ký"));
+            throw new FieldValidationException(
+                    "Thông tin cá nhân chưa hợp lệ", Map.of("phone", "Số điện thoại này đã được đăng ký"));
         user.setFullName(InputNormalizerUtil.text(request.fullName()));
         user.setPhone(phone);
         user.setAddress(InputNormalizerUtil.textOrNull(request.address()));
@@ -67,11 +68,14 @@ public class AccountService {
     public void changePassword(long id, Password request) {
         var user = editable(id);
         if (!passwords.matches(request.currentPassword(), user.getPasswordHash()))
-            throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("currentPassword", "Mật khẩu hiện tại không đúng"));
+            throw new FieldValidationException(
+                    "Không thể đổi mật khẩu", Map.of("currentPassword", "Mật khẩu hiện tại không đúng"));
         if (!request.newPassword().equals(request.confirmPassword()))
-            throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("confirmPassword", "Mật khẩu nhập lại không khớp"));
+            throw new FieldValidationException(
+                    "Không thể đổi mật khẩu", Map.of("confirmPassword", "Mật khẩu nhập lại không khớp"));
         if (PasswordRules.exceedsMaxBytes(request.newPassword()))
-            throw new FieldValidationException("Không thể đổi mật khẩu", Map.of("newPassword", PasswordRules.MAX_BYTES_MESSAGE));
+            throw new FieldValidationException(
+                    "Không thể đổi mật khẩu", Map.of("newPassword", PasswordRules.MAX_BYTES_MESSAGE));
         user.setPasswordHash(passwords.encode(request.newPassword()));
     }
 }

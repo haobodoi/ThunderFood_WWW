@@ -1,10 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import vn.edu.iuh.fit.thunderfood.enums.ReviewReportReasonEnum;
 import vn.edu.iuh.fit.thunderfood.enums.ReviewReportStatusEnum;
-
-import java.time.LocalDateTime;
 
 /** Bảng review_reports. uq_review_reporter: mỗi người chỉ báo cáo một đánh giá một lần. */
 @Entity
@@ -50,13 +49,10 @@ public class ReviewReportEntity {
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected ReviewReportEntity() {
-    }
+    protected ReviewReportEntity() {}
 
-    public ReviewReportEntity(CustomerReviewEntity review,
-                              Long reporterId,
-                              ReviewReportReasonEnum reasonCode,
-                              String reason) {
+    public ReviewReportEntity(
+            CustomerReviewEntity review, Long reporterId, ReviewReportReasonEnum reasonCode, String reason) {
         this.review = review;
         this.reporterId = reporterId;
         this.reasonCode = reasonCode;

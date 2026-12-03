@@ -10,8 +10,7 @@ public record UserResponseDto(
         String address,
         String avatarUrl,
         String role,
-        String roleName
-) {
+        String roleName) {
     public static UserResponseDto from(UserEntity user) {
         return new UserResponseDto(
                 user.getId(),
@@ -21,7 +20,6 @@ public record UserResponseDto(
                 user.getAddress(),
                 user.getAvatarUrl(),
                 user.getRole().getRoleCode(),
-                user.getRole().getRoleName()
-        );
+                user.getRole().getRoleName());
     }
 }

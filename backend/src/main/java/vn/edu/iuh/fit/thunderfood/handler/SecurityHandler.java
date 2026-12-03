@@ -3,6 +3,10 @@ package vn.edu.iuh.fit.thunderfood.handler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,31 +26,31 @@ import org.springframework.stereotype.Component;
 import vn.edu.iuh.fit.thunderfood.config.SessionPasswordStamp;
 import vn.edu.iuh.fit.thunderfood.dto.ApiErrorDto;
 import vn.edu.iuh.fit.thunderfood.dto.AuthStatusDto;
+import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserResponseDto;
 import vn.edu.iuh.fit.thunderfood.entity.UserEntity;
 import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.service.AuthService;
 import vn.edu.iuh.fit.thunderfood.service.MyUserDetailsService;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.util.Map;
-import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
-
 @Component
-public class SecurityHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler,
-        AuthenticationEntryPoint, AccessDeniedHandler, LogoutSuccessHandler {
+public class SecurityHandler
+        implements AuthenticationSuccessHandler,
+                AuthenticationFailureHandler,
+                AuthenticationEntryPoint,
+                AccessDeniedHandler,
+                LogoutSuccessHandler {
 
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
     private final AuthService authService;
     private final MyUserDetailsService userDetailsService;
 
-    public SecurityHandler(ObjectMapper objectMapper,
-                            UserRepository userRepository,
-                            AuthService authService,
-                            MyUserDetailsService userDetailsService) {
+    public SecurityHandler(
+            ObjectMapper objectMapper,
+            UserRepository userRepository,
+            AuthService authService,
+            MyUserDetailsService userDetailsService) {
         this.objectMapper = objectMapper;
         this.userRepository = userRepository;
         this.authService = authService;
@@ -54,12 +58,14 @@ public class SecurityHandler implements AuthenticationSuccessHandler, Authentica
     }
 
     @Override
-    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
-                                        Authentication authentication) throws IOException {
+    public void onAuthenticationSuccess(
+            HttpServletRequest request, HttpServletResponse response, Authentication authentication)
+            throws IOException {
         UserDetailsDto principal = (UserDetailsDto) authentication.getPrincipal();
         userRepository.updateLastLoginAt(principal.getId(), LocalDateTime.now());
         // Gắn dấu mật khẩu cho phiên mới để thu hồi phiên khi mật khẩu đổi ở nơi khác (F05).
-        userRepository.findById(principal.getId())
+        userRepository
+                .findById(principal.getId())
                 .ifPresent(account -> SessionPasswordStamp.store(request.getSession(true), account.getPasswordHash()));
         refreshCsrfCookie(request);
         UserResponseDto user = authService.findActiveUser(principal.getId()).orElseThrow();
@@ -67,11 +73,13 @@ public class SecurityHandler implements AuthenticationSuccessHandler, Authentica
     }
 
     @Override
-    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
-                                        AuthenticationException exception) throws IOException {
+    public void onAuthenticationFailure(
+            HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+            throws IOException {
         ApiErrorDto error;
         if (exception instanceof LockedException) {
-            String reason = userDetailsService.findByLoginIdentifier(request.getParameter("username"))
+            String reason = userDetailsService
+                    .findByLoginIdentifier(request.getParameter("username"))
                     .map(UserEntity::getLockReason)
                     .filter(text -> !text.isBlank())
                     .orElse(null);
@@ -90,27 +98,32 @@ public class SecurityHandler implements AuthenticationSuccessHandler, Authentica
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException authException) throws IOException {
-        write(response, HttpStatus.UNAUTHORIZED,
-                ApiErrorDto.of("UNAUTHENTICATED", "Bạn cần đăng nhập để tiếp tục."));
+    public void commence(
+            HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+            throws IOException {
+        write(response, HttpStatus.UNAUTHORIZED, ApiErrorDto.of("UNAUTHENTICATED", "Bạn cần đăng nhập để tiếp tục."));
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException {
+    public void handle(
+            HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
+            throws IOException {
         if (accessDeniedException instanceof CsrfException) {
-            write(response, HttpStatus.FORBIDDEN,
+            write(
+                    response,
+                    HttpStatus.FORBIDDEN,
                     ApiErrorDto.of("CSRF_INVALID", "Phiên làm việc đã hết hạn, vui lòng thử lại."));
             return;
         }
-        write(response, HttpStatus.FORBIDDEN,
+        write(
+                response,
+                HttpStatus.FORBIDDEN,
                 ApiErrorDto.of("FORBIDDEN", "Bạn không có quyền truy cập chức năng này."));
     }
 
     @Override
-    public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response,
-                                Authentication authentication) throws IOException {
+    public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
+            throws IOException {
         write(response, HttpStatus.OK, Map.of("message", "Đăng xuất thành công"));
     }
 

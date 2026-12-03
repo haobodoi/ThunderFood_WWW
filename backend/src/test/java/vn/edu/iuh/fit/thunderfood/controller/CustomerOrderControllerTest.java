@@ -1,5 +1,24 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -19,26 +38,6 @@ import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.service.CheckoutService;
 import vn.edu.iuh.fit.thunderfood.service.OrderService;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @WebMvcTest(OrderController.class)
 class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
     private static final String ORDERS = "/api/customer/orders";
@@ -52,14 +51,17 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
              "expectedLines":[{"id":41,"lineTotal":40000}]}
             """;
 
-    @MockitoBean OrderService orders;
-    @MockitoBean CheckoutService checkout;
+    @MockitoBean
+    OrderService orders;
+
+    @MockitoBean
+    CheckoutService checkout;
 
     @Test
     void previewReturnsCartVersionAvailableLinesAndTotals() throws Exception {
         var line = new CheckoutLine(41, "Cơm gà", 1, SUBTOTAL, "", true);
-        when(checkout.preview(CUSTOMER, 12)).thenReturn(new CheckoutPreview(
-                12, 3, "Quán cơm", List.of(line), SUBTOTAL, FEE, TOTAL, true));
+        when(checkout.preview(CUSTOMER, 12))
+                .thenReturn(new CheckoutPreview(12, 3, "Quán cơm", List.of(line), SUBTOTAL, FEE, TOTAL, true));
 
         mvc.perform(get(ORDERS + "/checkout").param("cartId", "12").with(account(CUSTOMER, "CUSTOMER")))
                 .andExpect(status().isOk())
@@ -76,17 +78,45 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
     @NullSource
     @ValueSource(strings = "e2731257-18a2-49d4-84bc-53befb684521")
     void checkoutBindsRequestAndOptionalIdempotencyKey(String key) throws Exception {
-        var request = new Checkout(12L, 3L, "An", "0901234567", "12 Nguyễn Văn Bảo", null,
-                PaymentMethodEnum.COD, TOTAL, List.of(new ExpectedCheckoutLine(41L, SUBTOTAL)));
+        var request = new Checkout(
+                12L,
+                3L,
+                "An",
+                "0901234567",
+                "12 Nguyễn Văn Bảo",
+                null,
+                PaymentMethodEnum.COD,
+                TOTAL,
+                List.of(new ExpectedCheckoutLine(41L, SUBTOTAL)));
         UUID idempotencyKey = key == null ? null : UUID.fromString(key);
-        var order = new CustomerOrder(23, "TF-20261125-ABC234", 5, "Quán cơm", "0901234568",
-                request.recipientName(), request.recipientPhone(), request.deliveryAddress(), null,
-                "PENDING", "COD", "UNPAID", SUBTOTAL, FEE, TOTAL, null,
-                LocalDateTime.of(2026, 11, 25, 18, 30), null, List.of(), null);
+        var order = new CustomerOrder(
+                23,
+                "TF-20261125-ABC234",
+                5,
+                "Quán cơm",
+                "0901234568",
+                request.recipientName(),
+                request.recipientPhone(),
+                request.deliveryAddress(),
+                null,
+                "PENDING",
+                "COD",
+                "UNPAID",
+                SUBTOTAL,
+                FEE,
+                TOTAL,
+                null,
+                LocalDateTime.of(2026, 11, 25, 18, 30),
+                null,
+                List.of(),
+                null);
         when(checkout.checkout(CUSTOMER, idempotencyKey, request)).thenReturn(order);
 
-        var postOrder = post(ORDERS).with(account(CUSTOMER, "CUSTOMER")).with(csrf().asHeader())
-                .contentType(MediaType.APPLICATION_JSON).content(CHECKOUT_JSON);
+        var postOrder = post(ORDERS)
+                .with(account(CUSTOMER, "CUSTOMER"))
+                .with(csrf().asHeader())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(CHECKOUT_JSON);
         if (key != null) postOrder.header("Idempotency-Key", key);
 
         mvc.perform(postOrder)
@@ -100,9 +130,12 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void malformedIdempotencyKeyReturnsBadRequest() throws Exception {
-        mvc.perform(post(ORDERS).with(account(CUSTOMER, "CUSTOMER")).with(csrf().asHeader())
+        mvc.perform(post(ORDERS)
+                        .with(account(CUSTOMER, "CUSTOMER"))
+                        .with(csrf().asHeader())
                         .header("Idempotency-Key", "invalid-key")
-                        .contentType(MediaType.APPLICATION_JSON).content(CHECKOUT_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CHECKOUT_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
         verifyNoInteractions(checkout);
@@ -110,8 +143,11 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void invalidCheckoutReturnsPerFieldErrorsBeforeCallingService() throws Exception {
-        mvc.perform(post(ORDERS).with(account(CUSTOMER, "CUSTOMER")).with(csrf().asHeader())
-                        .contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post(ORDERS)
+                        .with(account(CUSTOMER, "CUSTOMER"))
+                        .with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                                 {"cartId":0,"recipientName":" ","expectedLines":[{"id":0,"lineTotal":-1}]}
                                 """))
                 .andExpect(status().isBadRequest())
@@ -125,11 +161,13 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void staleCartVersionReturnsConflict() throws Exception {
-        when(checkout.checkout(eq(CUSTOMER), isNull(), any(Checkout.class)))
-                .thenThrow(new ConcurrentUpdateException());
+        when(checkout.checkout(eq(CUSTOMER), isNull(), any(Checkout.class))).thenThrow(new ConcurrentUpdateException());
 
-        mvc.perform(post(ORDERS).with(account(CUSTOMER, "CUSTOMER")).with(csrf().asHeader())
-                        .contentType(MediaType.APPLICATION_JSON).content(CHECKOUT_JSON))
+        mvc.perform(post(ORDERS)
+                        .with(account(CUSTOMER, "CUSTOMER"))
+                        .with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CHECKOUT_JSON))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STALE_VERSION"));
     }
@@ -157,12 +195,17 @@ class CustomerOrderControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void cancellationRequiresCsrfAndAValidReason() throws Exception {
-        mvc.perform(post(ORDERS + "/23/cancel").with(account(CUSTOMER, "CUSTOMER"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Đổi địa chỉ giao hàng\"}"))
+        mvc.perform(post(ORDERS + "/23/cancel")
+                        .with(account(CUSTOMER, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Đổi địa chỉ giao hàng\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
-        mvc.perform(post(ORDERS + "/23/cancel").with(account(CUSTOMER, "CUSTOMER")).with(csrf().asHeader())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"x\"}"))
+        mvc.perform(post(ORDERS + "/23/cancel")
+                        .with(account(CUSTOMER, "CUSTOMER"))
+                        .with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"x\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.reason").isString());
         verifyNoInteractions(orders);

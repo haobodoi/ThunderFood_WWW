@@ -1,12 +1,5 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
-import vn.edu.iuh.fit.thunderfood.repository.SepayPaymentRepository.Recipient;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -16,6 +9,12 @@ import java.util.HexFormat;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+import vn.edu.iuh.fit.thunderfood.repository.SepayPaymentRepository.Recipient;
 
 @Component
 public class SepayConfiguration {
@@ -29,17 +28,21 @@ public class SepayConfiguration {
     private final boolean mock;
     private final boolean acceptSubAccounts;
 
-    public SepayConfiguration(Clock clock, Environment environment, @Value("${app.sepay.webhook-secret}") String secret,
-                              @Value("${app.sepay.bank-accounts}") String accounts,
-                              @Value("${app.sepay.mock-token}") String mockToken,
-                              @Value("${app.sepay.accept-sub-accounts:false}") boolean acceptSubAccounts) {
+    public SepayConfiguration(
+            Clock clock,
+            Environment environment,
+            @Value("${app.sepay.webhook-secret}") String secret,
+            @Value("${app.sepay.bank-accounts}") String accounts,
+            @Value("${app.sepay.mock-token}") String mockToken,
+            @Value("${app.sepay.accept-sub-accounts:false}") boolean acceptSubAccounts) {
         this.clock = clock;
         this.mock = environment.matchesProfiles("sepay-mock");
         this.acceptSubAccounts = acceptSubAccounts;
         this.secret = secret.isBlank() ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
         this.mockAuthorization = ("Apikey " + mockToken).getBytes(StandardCharsets.UTF_8);
-        this.accounts = accounts.isBlank() ? Set.of() : Arrays.stream(accounts.split(",", -1))
-                .map(String::strip).collect(Collectors.toUnmodifiableSet());
+        this.accounts = accounts.isBlank()
+                ? Set.of()
+                : Arrays.stream(accounts.split(",", -1)).map(String::strip).collect(Collectors.toUnmodifiableSet());
         if (mock && (enabled() || !this.accounts.isEmpty())) {
             throw new IllegalArgumentException("Profile sepay-mock yêu cầu để trống khóa và tài khoản SePay thật");
         }
@@ -72,7 +75,8 @@ public class SepayConfiguration {
     }
 
     public boolean verifiesMock(String authorization) {
-        return mock && authorization != null
+        return mock
+                && authorization != null
                 && MessageDigest.isEqual(mockAuthorization, authorization.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -81,7 +85,10 @@ public class SepayConfiguration {
     }
 
     public boolean verifies(String timestamp, String signature, byte[] body) {
-        if (!enabled() || timestamp == null || signature == null || !TIMESTAMP.matcher(timestamp).matches()
+        if (!enabled()
+                || timestamp == null
+                || signature == null
+                || !TIMESTAMP.matcher(timestamp).matches()
                 || !SIGNATURE.matcher(signature).matches()
                 || Math.abs(clock.instant().getEpochSecond() - Long.parseLong(timestamp)) > 300) return false;
         try {

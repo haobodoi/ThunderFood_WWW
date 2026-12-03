@@ -1,12 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import vn.edu.iuh.fit.thunderfood.entity.RestaurantEntity;
 import vn.edu.iuh.fit.thunderfood.entity.TagEntity;
 import vn.edu.iuh.fit.thunderfood.entity.UserEntity;
 import vn.edu.iuh.fit.thunderfood.enums.TagTypeEnum;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 public record RestaurantRegistrationDto(
         Long id,
@@ -26,18 +25,31 @@ public record RestaurantRegistrationDto(
         RestaurantRepresentativeDto representative,
         RestaurantBankDto bank,
         RestaurantDetailsDto details,
-        Boolean open
-) {
+        Boolean open) {
     public static RestaurantRegistrationDto from(RestaurantEntity r) {
         UserEntity owner = r.getOwner();
         RestaurantBasicDto basic = new RestaurantBasicDto(
-                r.getBrandName(), r.getSpecialty(), r.getAreaName(), r.getPhone(),
-                r.getProvince(), r.getWard(), r.getStreetAddress());
+                r.getBrandName(),
+                r.getSpecialty(),
+                r.getAreaName(),
+                r.getPhone(),
+                r.getProvince(),
+                r.getWard(),
+                r.getStreetAddress());
         RestaurantRepresentativeDto representative = new RestaurantRepresentativeDto(
-                r.getBusinessType(), r.getBusinessName(), r.getTaxCode(), r.getBusinessLicenseImage(),
-                r.getRepFullName(), r.getRepEmail(), r.getRepPhone(), r.getRepPhoneAlt(),
-                r.getIdNumber(), r.getIdIssuedDate(), r.getIdIssuedPlace(),
-                r.getIdFrontImage(), r.getIdBackImage());
+                r.getBusinessType(),
+                r.getBusinessName(),
+                r.getTaxCode(),
+                r.getBusinessLicenseImage(),
+                r.getRepFullName(),
+                r.getRepEmail(),
+                r.getRepPhone(),
+                r.getRepPhoneAlt(),
+                r.getIdNumber(),
+                r.getIdIssuedDate(),
+                r.getIdIssuedPlace(),
+                r.getIdFrontImage(),
+                r.getIdBackImage());
         RestaurantBankDto bank = new RestaurantBankDto(
                 r.getBankName(), r.getBankBranch(), r.getBankAccountNumber(), r.getBankAccountHolder());
         List<OpeningHourDto> hours = r.getOpeningHours().stream()
@@ -68,8 +80,7 @@ public record RestaurantRegistrationDto(
                 representative,
                 bank,
                 details,
-                Boolean.TRUE.equals(r.getOpen())
-        );
+                Boolean.TRUE.equals(r.getOpen()));
     }
 
     private static List<Integer> tagIds(RestaurantEntity r, TagTypeEnum type) {

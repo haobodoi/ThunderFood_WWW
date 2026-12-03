@@ -14,8 +14,8 @@ public final class OrderCodeUtil {
     private static final int SUFFIX_LENGTH = 6;
     private static final String ORDER_CODE = "TF(-?)([0-9]{8})\\1([" + ALPHABET + "]{" + SUFFIX_LENGTH + "})";
     private static final Pattern EXACT_CODE = Pattern.compile(ORDER_CODE, Pattern.CASE_INSENSITIVE);
-    private static final Pattern REFERENCE = Pattern.compile(
-            "(?<![A-Z0-9])" + ORDER_CODE + "(?![A-Z0-9])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern REFERENCE =
+            Pattern.compile("(?<![A-Z0-9])" + ORDER_CODE + "(?![A-Z0-9])", Pattern.CASE_INSENSITIVE);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private OrderCodeUtil() {}
@@ -38,10 +38,13 @@ public final class OrderCodeUtil {
     }
 
     public static Optional<String> findReference(String code, String content) {
-        var matches = Stream.of(code, content).filter(value -> value != null)
+        var matches = Stream.of(code, content)
+                .filter(value -> value != null)
                 .flatMap(value -> REFERENCE.matcher(value).results())
                 .map(OrderCodeUtil::normalize)
-                .distinct().limit(2).toList();
+                .distinct()
+                .limit(2)
+                .toList();
         return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
     }
 
