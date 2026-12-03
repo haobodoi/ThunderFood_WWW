@@ -41,30 +41,51 @@ function OrderReview({ id }) {
   const queuedRef = useRef([]);
   const imageSequence = useRef(0);
   const loadSequence = useRef(0);
+  const busyRef = useRef(busy);
+  const hasDraftRef = useRef(false);
+  busyRef.current = busy;
+  hasDraftRef.current =
+    queuedImages.length > 0 ||
+    (review
+      ? rating !== review.rating || content !== (review.content || '')
+      : rating !== 5 || content !== '');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ preserveDraft = false } = {}) => {
     const request = ++loadSequence.current;
-    setError('');
-    setReviewLoadError('');
+    const shouldIgnore = () =>
+      request !== loadSequence.current ||
+      (preserveDraft && (busyRef.current || hasDraftRef.current));
     try {
-      const [result, state] = await Promise.all([
+      const [result, reviewResult] = await Promise.all([
         orderApi.get(id),
-        reviewApi.orderState(id).catch((reviewError) => {
-          if (request === loadSequence.current)
-            setReviewLoadError(getErrorMessage(reviewError, 'Không thể tải thông tin đánh giá.'));
-          return null;
-        }),
+        reviewApi.orderState(id).then(
+          (state) => ({ state, reviewError: null }),
+          (reviewError) => ({ state: null, reviewError }),
+        ),
       ]);
-      if (request !== loadSequence.current) return;
+      if (shouldIgnore()) return false;
+      const { state, reviewError } = reviewResult;
+      setError('');
+      setReviewLoadError(
+        reviewError ? getErrorMessage(reviewError, 'Không thể tải thông tin đánh giá.') : '',
+      );
       setOrder(result);
       setReviewState(state);
       if (state?.review) {
         setRating(state.review.rating);
-        setContent(state.review.content);
+        setContent(state.review.content || '');
+      } else if (state) {
+        setRating(5);
+        setContent('');
       }
+      return !reviewError;
     } catch (requestError) {
-      if (request === loadSequence.current)
-        setError(getErrorMessage(requestError, 'Không thể tải đơn hàng để đánh giá.'));
+      if (!shouldIgnore()) {
+        const message = getErrorMessage(requestError, 'Không thể tải đơn hàng để đánh giá.');
+        setError(message);
+        setReviewLoadError(message);
+      }
+      return false;
     }
   }, [id]);
 
@@ -75,6 +96,19 @@ function OrderReview({ id }) {
       alive.current = false;
       ++loadSequence.current;
       queuedRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
+    };
+  }, [load]);
+
+  useEffect(() => {
+    const refreshWhenActive = () => {
+      if (!busyRef.current && !hasDraftRef.current && document.visibilityState === 'visible')
+        void load({ preserveDraft: true });
+    };
+    window.addEventListener('focus', refreshWhenActive);
+    document.addEventListener('visibilitychange', refreshWhenActive);
+    return () => {
+      window.removeEventListener('focus', refreshWhenActive);
+      document.removeEventListener('visibilitychange', refreshWhenActive);
     };
   }, [load]);
 
@@ -116,15 +150,19 @@ function OrderReview({ id }) {
   const submit = async (event) => {
     event.preventDefault();
     if (busy || reviewLoadError || !canEdit) return;
+    busyRef.current = true;
+    ++loadSequence.current;
     setBusy(true);
     setSubmitError('');
     setSuccess('');
+    let saved = false;
     try {
       if (review) {
         await reviewApi.edit(review.reviewId, { rating, content, version: review.version });
       } else {
         await reviewApi.create({ orderId: order.orderId, rating, content });
       }
+      saved = true;
       let savedReview = await reviewApi.forOrder(id);
       for (const image of queuedImages) {
         if (!alive.current) return;
@@ -133,37 +171,66 @@ function OrderReview({ id }) {
         savedReview = await reviewApi.forOrder(id);
       }
       if (alive.current) {
-        setReviewState({ review: savedReview, canCreate: false, reason: '' });
-        setSuccess('Đã lưu đánh giá. Bạn vẫn có thể chỉnh sửa hoặc thêm ảnh trong 7 ngày.');
+        const refreshed = await load();
+        if (!alive.current) return;
+        if (refreshed)
+          setSuccess('Đã lưu đánh giá. Bạn vẫn có thể chỉnh sửa hoặc thêm ảnh trong 7 ngày.');
+        else {
+          setReviewState(null);
+          setSubmitError('Đánh giá đã được lưu nhưng chưa tải được thông tin mới. Hãy bấm Tải lại đánh giá.');
+        }
       }
     } catch (requestError) {
       if (alive.current) {
         setSubmitError(
-          getErrorMessage(requestError, 'Không thể lưu đánh giá. Ảnh chưa tải vẫn được giữ lại để bạn thử lại.'),
+          saved
+            ? `Đánh giá đã được lưu. ${getErrorMessage(requestError, 'Chưa thể tải ảnh hoặc thông tin mới. Ảnh chưa tải vẫn được giữ lại để bạn thử lại.')}`
+            : getErrorMessage(requestError, 'Không thể lưu đánh giá. Ảnh chưa tải vẫn được giữ lại để bạn thử lại.'),
         );
-        try {
-          const latest = await reviewApi.orderState(id);
-          if (alive.current) setReviewState(latest);
-        } catch (reloadError) {
-          if (alive.current) setReviewLoadError(getErrorMessage(reloadError, 'Không thể đồng bộ lại đánh giá.'));
+        if (saved || requestError.response?.status === 409) {
+          const refreshed = await load();
+          if (alive.current) {
+            if (!refreshed) setReviewState(null);
+            else if (requestError.response?.status === 409)
+              setSubmitError('Đánh giá đã có thông tin mới. Hãy kiểm tra bản vừa tải lại rồi sửa tiếp.');
+          }
         }
       }
     } finally {
-      if (alive.current) setBusy(false);
+      if (alive.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
   const removeImage = async (image) => {
     if (!review || !window.confirm(`Xóa ảnh ${image.displayOrder}?`)) return;
+    busyRef.current = true;
+    ++loadSequence.current;
     setBusy(true);
     setSubmitError('');
     try {
       await reviewApi.deleteImage(review.reviewId, image.imageId, review.version);
-      await load();
+      const refreshed = await load();
+      if (!refreshed && alive.current) setReviewState(null);
     } catch (requestError) {
-      if (alive.current) setSubmitError(getErrorMessage(requestError, 'Không thể xóa ảnh.'));
+      if (alive.current) {
+        setSubmitError(getErrorMessage(requestError, 'Không thể xóa ảnh.'));
+        if (requestError.response?.status === 409) {
+          const refreshed = await load();
+          if (alive.current) {
+            if (refreshed)
+              setSubmitError('Đánh giá đã có thông tin mới. Hãy kiểm tra bản vừa tải lại rồi sửa tiếp.');
+            else setReviewState(null);
+          }
+        }
+      }
     } finally {
-      if (alive.current) setBusy(false);
+      if (alive.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
@@ -224,9 +291,13 @@ function OrderReview({ id }) {
                 className="btn btn--outline btn--sm"
                 disabled={busy}
                 onClick={async () => {
+                  busyRef.current = true;
                   setBusy(true);
                   await load();
-                  if (alive.current) setBusy(false);
+                  if (alive.current) {
+                    busyRef.current = false;
+                    setBusy(false);
+                  }
                 }}
               >
                 Tải lại đánh giá
