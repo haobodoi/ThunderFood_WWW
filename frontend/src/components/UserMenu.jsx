@@ -53,32 +53,46 @@ export default function UserMenu() {
           <div className="user-menu__header">
             <strong>{user.fullName}</strong>
             <span>{user.email}</span>
-            <span className="user-menu__role"><Icon name={roleIcon} size={14} />{ROLE_LABEL[user.role]}</span>
+            <span className="user-menu__role">
+              <Icon name={roleIcon} size={14} />
+              {ROLE_LABEL[user.role]}
+            </span>
           </div>
-          {user.role === 'CUSTOMER' ? <>
-            <Link to="/customer/profile" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
-              <Icon name="user" size={18} />
-              Thông tin tài khoản
-            </Link>
-            <Link to="/customer/orders" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
-              <Icon name="shoppingBag" size={18} />
-              Đơn hàng của tôi
-            </Link>
-            <Link to="/customer/reviews" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
-              <Icon name="star" size={18} />
-              Đánh giá của tôi
-            </Link>
-          </> : <>
-            <Link to={homePathFor(user)} className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
-              <Icon name="home" size={18} />
-              Trang của tôi
-            </Link>
-            {user.role === 'RESTAURANT_PARTNER' && <Link to="/partner/account" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
-              <Icon name="user" size={18} />
-              Cài đặt tài khoản
-            </Link>}
-          </>}
-          <button type="button" className="user-menu__item user-menu__item--danger" role="menuitem" onClick={handleLogout}>
+          {user.role === 'CUSTOMER' ? (
+            <>
+              <Link to="/customer/profile" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="user" size={18} />
+                Thông tin tài khoản
+              </Link>
+              <Link to="/customer/orders" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="shoppingBag" size={18} />
+                Đơn hàng của tôi
+              </Link>
+              <Link to="/customer/reviews" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="star" size={18} />
+                Đánh giá của tôi
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to={homePathFor(user)} className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="home" size={18} />
+                Trang của tôi
+              </Link>
+              {user.role === 'RESTAURANT_PARTNER' && (
+                <Link to="/partner/account" className="user-menu__item" role="menuitem" onClick={() => setOpen(false)}>
+                  <Icon name="user" size={18} />
+                  Cài đặt tài khoản
+                </Link>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            className="user-menu__item user-menu__item--danger"
+            role="menuitem"
+            onClick={handleLogout}
+          >
             <Icon name="logout" size={18} />
             Đăng xuất
           </button>

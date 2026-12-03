@@ -39,7 +39,8 @@ export default function BankStep({ registration, onSaved, onBack, api = partnerR
     const next = {};
     if (!form.bankName) next.bankName = 'Vui lòng chọn ngân hàng';
     if (!form.bankAccountNumber.trim()) next.bankAccountNumber = 'Vui lòng nhập số tài khoản';
-    else if (!BANK_ACCOUNT_REGEX.test(form.bankAccountNumber.trim())) next.bankAccountNumber = 'Số tài khoản gồm 6–20 chữ số';
+    else if (!BANK_ACCOUNT_REGEX.test(form.bankAccountNumber.trim()))
+      next.bankAccountNumber = 'Số tài khoản gồm 6–20 chữ số';
     const holder = foldName(form.bankAccountHolder);
     if (!holder) next.bankAccountHolder = 'Vui lòng nhập tên chủ tài khoản';
     else if (holder !== suggestedHolder && !(isBusiness && holder === foldName(rep.businessName || ''))) {
@@ -102,9 +103,11 @@ export default function BankStep({ registration, onSaved, onBack, api = partnerR
         label="Tên chủ tài khoản"
         htmlFor="bankAccountHolder"
         required
-        hint={isBusiness
-          ? 'Viết in hoa không dấu, trùng tên người đại diện hoặc tên hộ kinh doanh/doanh nghiệp'
-          : 'Viết in hoa không dấu, trùng với tên người đại diện'}
+        hint={
+          isBusiness
+            ? 'Viết in hoa không dấu, trùng tên người đại diện hoặc tên hộ kinh doanh/doanh nghiệp'
+            : 'Viết in hoa không dấu, trùng với tên người đại diện'
+        }
         error={errors.bankAccountHolder}
       >
         <input

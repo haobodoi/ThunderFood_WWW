@@ -73,9 +73,7 @@ export default function RestaurantSummary({ registration, options, onEdit }) {
           {isBusiness && <Row label="Mã số thuế">{rep.taxCode}</Row>}
           <Row label="Người đại diện">{rep.repFullName}</Row>
           <Row label="Email">{rep.repEmail}</Row>
-          <Row label="Số điện thoại">
-            {[rep.repPhone, rep.repPhoneAlt].filter(Boolean).join(' · ')}
-          </Row>
+          <Row label="Số điện thoại">{[rep.repPhone, rep.repPhoneAlt].filter(Boolean).join(' · ')}</Row>
           <Row label="CMND/CCCD/Hộ chiếu">{rep.idNumber}</Row>
           <Row label="Ngày cấp / Nơi cấp">
             {[formatDate(rep.idIssuedDate), rep.idIssuedPlace].filter(Boolean).join(' · ')}

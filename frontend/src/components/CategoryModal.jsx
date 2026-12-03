@@ -2,14 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Modal from './Modal.jsx';
 import Alert from './Alert.jsx';
 
-export default function CategoryModal({
-  open,
-  category = null,
-  loading = false,
-  error = '',
-  onSave,
-  onClose,
-}) {
+export default function CategoryModal({ open, category = null, loading = false, error = '', onSave, onClose }) {
   const [name, setName] = useState('');
   const [displayOrder, setDisplayOrder] = useState(0);
   const [fieldError, setFieldError] = useState('');
@@ -73,7 +66,11 @@ export default function CategoryModal({
               autoFocus
             />
           </div>
-          {fieldError && <p className="field__error" id="category-name-error">{fieldError}</p>}
+          {fieldError && (
+            <p className="field__error" id="category-name-error">
+              {fieldError}
+            </p>
+          )}
         </div>
 
         <div className="field">
@@ -93,25 +90,14 @@ export default function CategoryModal({
               placeholder="0"
             />
           </div>
-          <p className="field__hint">
-            Số nhỏ hơn sẽ hiển thị trước trên thực đơn của khách hàng (mặc định 0).
-          </p>
+          <p className="field__hint">Số nhỏ hơn sẽ hiển thị trước trên thực đơn của khách hàng (mặc định 0).</p>
         </div>
 
         <div className="tf-form-actions">
-          <button
-            type="button"
-            className="btn btn--outline btn--sm"
-            onClick={onClose}
-            disabled={loading}
-          >
+          <button type="button" className="btn btn--outline btn--sm" onClick={onClose} disabled={loading}>
             Hủy
           </button>
-          <button
-            type="submit"
-            className="btn btn--primary btn--sm"
-            disabled={loading}
-          >
+          <button type="submit" className="btn btn--primary btn--sm" disabled={loading}>
             {loading ? 'Đang lưu...' : category ? 'Lưu thay đổi' : 'Thêm nhóm món'}
           </button>
         </div>

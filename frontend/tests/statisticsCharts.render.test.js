@@ -11,8 +11,8 @@ test.before(async () => {
 });
 test.after(async () => server?.close());
 const range = { from: '2026-11-01', to: '2026-11-07', group: 'day' };
-const render = props => renderToStaticMarkup(React.createElement(Charts, { range, ...props }));
-const report = rows => ({ ...range, series: rows });
+const render = (props) => renderToStaticMarkup(React.createElement(Charts, { range, ...props }));
+const report = (rows) => ({ ...range, series: rows });
 
 test('renders two equal-layout cards with the requested names', () => {
   const html = render({ report: report([]) });
@@ -43,7 +43,10 @@ test('partial data has missing markers, hides uncertain totals, and keeps availa
   assert.ok(html.includes('12.500.000 ₫') && html.includes('35 đơn'));
 });
 test('displayed period and grouping follow the received dataset instead of unsubmitted filters', () => {
-  const html = render({ range: { from: '2027-01-01', to: '2027-12-31', group: 'month' }, report: report([{ period: range.from, revenue: 10, orders: 1 }]) });
+  const html = render({
+    range: { from: '2027-01-01', to: '2027-12-31', group: 'month' },
+    report: report([{ period: range.from, revenue: 10, orders: 1 }]),
+  });
   assert.ok(html.includes('01/11/2026 – 07/11/2026'));
   assert.ok(!html.includes('2027'));
   assert.ok(html.includes('Theo ngày.'));

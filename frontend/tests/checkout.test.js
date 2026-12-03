@@ -13,11 +13,13 @@ const preview = {
   items: [{ available: true, id: 3, lineTotal: 45000 }],
 };
 
-test('automatic and manual checkout retries reuse the original key and quote', async t => {
+test('automatic and manual checkout retries reuse the original key and quote', async (t) => {
   const requests = [];
   const adapter = api.defaults.adapter;
-  t.after(() => { api.defaults.adapter = adapter; });
-  api.defaults.adapter = async config => {
+  t.after(() => {
+    api.defaults.adapter = adapter;
+  });
+  api.defaults.adapter = async (config) => {
     requests.push({ key: config.headers.get('Idempotency-Key'), body: JSON.parse(config.data) });
     if (requests.length < 3) throw new Error('connection lost');
     return { data: { orderId: 9 }, status: 201, headers: {}, config };
@@ -33,14 +35,19 @@ test('automatic and manual checkout retries reuse the original key and quote', a
   assert.deepEqual(requests, [requests[0], requests[0], requests[0]]);
 });
 
-test('checkout leaves definitive errors for the caller to handle', async t => {
+test('checkout leaves definitive errors for the caller to handle', async (t) => {
   const adapter = api.defaults.adapter;
-  t.after(() => { api.defaults.adapter = adapter; });
+  t.after(() => {
+    api.defaults.adapter = adapter;
+  });
   let requests = 0;
   const rejected = { response: { status: 409 } };
-  api.defaults.adapter = async () => { requests++; throw rejected; };
+  api.defaults.adapter = async () => {
+    requests++;
+    throw rejected;
+  };
 
   const checkout = prepareCheckout(preview, { paymentMethod: 'COD' });
-  await assert.rejects(checkout(), error => error === rejected);
+  await assert.rejects(checkout(), (error) => error === rejected);
   assert.equal(requests, 1);
 });

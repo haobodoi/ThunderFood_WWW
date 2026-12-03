@@ -38,7 +38,7 @@ export function AuthProvider({ children }) {
   }, [refresh]);
 
   useEffect(() => {
-    const handleUnauthorized = event => {
+    const handleUnauthorized = (event) => {
       const code = event.detail?.code;
       if (code === 'PASSWORD_CHANGED' || code === 'SESSION_REVOKED') {
         setSessionNotice({ type: 'warning', title: 'Phiên đăng nhập đã kết thúc', text: event.detail.message });
@@ -86,7 +86,17 @@ export function AuthProvider({ children }) {
   const register = useCallback((payload) => authApi.register(payload), []);
 
   const value = useMemo(
-    () => ({ user, initializing, isAuthenticated: Boolean(user), login, logout, register, refresh, sessionNotice, endSession }),
+    () => ({
+      user,
+      initializing,
+      isAuthenticated: Boolean(user),
+      login,
+      logout,
+      register,
+      refresh,
+      sessionNotice,
+      endSession,
+    }),
     [user, initializing, login, logout, register, refresh, sessionNotice, endSession],
   );
 

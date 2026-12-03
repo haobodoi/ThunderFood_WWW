@@ -25,7 +25,8 @@ function validate(form) {
   if (business) {
     if (!form.businessName.trim()) errors.businessName = 'Vui lòng nhập tên hộ kinh doanh/doanh nghiệp';
     if (!form.taxCode.trim()) errors.taxCode = 'Vui lòng nhập mã số thuế';
-    else if (!TAX_CODE_REGEX.test(form.taxCode.trim())) errors.taxCode = 'Mã số thuế gồm 10 số (hoặc 10 số kèm -3 số chi nhánh)';
+    else if (!TAX_CODE_REGEX.test(form.taxCode.trim()))
+      errors.taxCode = 'Mã số thuế gồm 10 số (hoặc 10 số kèm -3 số chi nhánh)';
     if (!form.businessLicenseImage) errors.businessLicenseImage = 'Vui lòng tải ảnh giấy phép kinh doanh';
   }
   if (!form.repFullName.trim()) errors.repFullName = 'Vui lòng nhập họ tên người đại diện';
@@ -152,7 +153,12 @@ export default function RepresentativeStep({ registration, user, onSaved, onBack
           <FormRow label="Mã số thuế" htmlFor="taxCode" required error={errors.taxCode}>
             <input {...bind('taxCode')} placeholder="Ví dụ: 0312345678" />
           </FormRow>
-          <FormRow label="Giấy phép kinh doanh" required hint="Ảnh chụp rõ nét, tối đa 1MB" error={errors.businessLicenseImage}>
+          <FormRow
+            label="Giấy phép kinh doanh"
+            required
+            hint="Ảnh chụp rõ nét, tối đa 1MB"
+            error={errors.businessLicenseImage}
+          >
             <ImageUpload
               kind="BUSINESS_LICENSE"
               value={form.businessLicenseImage}
@@ -172,11 +178,23 @@ export default function RepresentativeStep({ registration, user, onSaved, onBack
         <input {...bind('repFullName')} maxLength={120} placeholder="Nguyễn Văn A" />
       </FormRow>
 
-      <FormRow label="Email" htmlFor="repEmail" required hint="Nhập email nhận báo cáo doanh thu" error={errors.repEmail}>
+      <FormRow
+        label="Email"
+        htmlFor="repEmail"
+        required
+        hint="Nhập email nhận báo cáo doanh thu"
+        error={errors.repEmail}
+      >
         <input {...bind('repEmail')} type="email" placeholder="ban@email.com" />
       </FormRow>
 
-      <FormRow label="Số điện thoại" htmlFor="repPhone" required hint="Nhập SĐT đăng ký thanh toán tự động" error={errors.repPhone}>
+      <FormRow
+        label="Số điện thoại"
+        htmlFor="repPhone"
+        required
+        hint="Nhập SĐT đăng ký thanh toán tự động"
+        error={errors.repPhone}
+      >
         <input {...bind('repPhone')} type="tel" placeholder="0901234567" />
       </FormRow>
 
@@ -203,8 +221,18 @@ export default function RepresentativeStep({ registration, user, onSaved, onBack
         error={errors.idFrontImage || errors.idBackImage}
       >
         <div className="upload-pair">
-          <ImageUpload kind="ID_FRONT" caption="Mặt trước" value={form.idFrontImage} onChange={(url) => setValue('idFrontImage', url)} />
-          <ImageUpload kind="ID_BACK" caption="Mặt sau" value={form.idBackImage} onChange={(url) => setValue('idBackImage', url)} />
+          <ImageUpload
+            kind="ID_FRONT"
+            caption="Mặt trước"
+            value={form.idFrontImage}
+            onChange={(url) => setValue('idFrontImage', url)}
+          />
+          <ImageUpload
+            kind="ID_BACK"
+            caption="Mặt sau"
+            value={form.idBackImage}
+            onChange={(url) => setValue('idBackImage', url)}
+          />
         </div>
       </FormRow>
 

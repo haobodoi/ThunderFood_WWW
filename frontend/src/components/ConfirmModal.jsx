@@ -24,18 +24,11 @@ export default function ConfirmModal({
               <Icon name="alert" size={20} />
             </div>
           )}
-          <div>
-            {message}
-          </div>
+          <div>{message}</div>
         </div>
 
         <div className="tf-form-actions">
-          <button
-            type="button"
-            className="btn btn--outline btn--sm"
-            onClick={onCancel}
-            disabled={loading}
-          >
+          <button type="button" className="btn btn--outline btn--sm" onClick={onCancel} disabled={loading}>
             {cancelText}
           </button>
           <button

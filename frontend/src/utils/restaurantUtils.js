@@ -52,7 +52,10 @@ export function isEditable(registration) {
 }
 
 export function buildRestaurantName(...parts) {
-  return parts.map((part) => (part || '').trim()).filter(Boolean).join(' - ');
+  return parts
+    .map((part) => (part || '').trim())
+    .filter(Boolean)
+    .join(' - ');
 }
 
 export function timeLabel(value) {
@@ -65,7 +68,13 @@ export function formatDate(value) {
 
 export function formatDateTime(value) {
   return value
-    ? new Date(value).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+    ? new Date(value).toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
     : '';
 }
 
@@ -83,7 +92,9 @@ export function foldName(value = '') {
 export function fieldErrorsFor(serverErrors, prefixes) {
   const result = {};
   Object.entries(serverErrors || {}).forEach(([key, message]) => {
-    const match = prefixes.find((prefix) => key === prefix || key.startsWith(`${prefix}[`) || key.startsWith(`${prefix}.`));
+    const match = prefixes.find(
+      (prefix) => key === prefix || key.startsWith(`${prefix}[`) || key.startsWith(`${prefix}.`),
+    );
     const target = match ?? key;
     if (!result[target]) result[target] = message;
   });

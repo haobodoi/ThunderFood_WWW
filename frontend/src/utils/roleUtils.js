@@ -31,7 +31,10 @@ export function canAccessPath(user, path) {
 }
 
 export function initialsOf(name = '') {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   if (parts.length === 0) return '?';
   const letterParts = parts.filter((part) => /\p{L}/u.test(part));
   const meaningful = letterParts.filter((part) => part.toLowerCase() !== 'demo');

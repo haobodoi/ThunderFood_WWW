@@ -21,9 +21,7 @@ export default function PublicLayout() {
           <div className="tf-footer__grid">
             <div className="tf-footer__col">
               <Brand />
-              <p className="tf-footer__description">
-                Khám phá nhà hàng và thực đơn trên ThunderFood.
-              </p>
+              <p className="tf-footer__description">Khám phá nhà hàng và thực đơn trên ThunderFood.</p>
             </div>
 
             <div className="tf-footer__col">

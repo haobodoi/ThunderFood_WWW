@@ -14,9 +14,10 @@ const MINE = ['APPROVED', 'LOCKED'];
 
 function RestaurantCard({ restaurant, onDelete }) {
   const { status } = restaurant;
-  const progressValue = status === 'DRAFT'
-    ? Math.max(0, Math.min(LAST_DATA_STEP, Number(restaurant.registrationStep) || 0))
-    : LAST_DATA_STEP;
+  const progressValue =
+    status === 'DRAFT'
+      ? Math.max(0, Math.min(LAST_DATA_STEP, Number(restaurant.registrationStep) || 0))
+      : LAST_DATA_STEP;
   const date = restaurant.updatedAt || restaurant.submittedAt;
   const imageUrl = restaurant.avatarImage || getSmartRestaurantCover(restaurant);
   let message = '';
@@ -39,21 +40,33 @@ function RestaurantCard({ restaurant, onDelete }) {
   return (
     <article className={'restaurant-card restaurant-card--' + String(status || '').toLowerCase()}>
       <div className="restaurant-card__image">
-        {imageUrl ? <img src={imageUrl} alt="" /> :
-          <span className="restaurant-card__image-fallback"><Icon name="store" size={28} /></span>}
+        {imageUrl ? (
+          <img src={imageUrl} alt="" />
+        ) : (
+          <span className="restaurant-card__image-fallback">
+            <Icon name="store" size={28} />
+          </span>
+        )}
       </div>
       <div className="restaurant-card__body">
         <div className="restaurant-card__heading">
           <h3>{restaurant.restaurantName || 'Nhà hàng'}</h3>
           <StatusLabel status={status} />
         </div>
-        {restaurant.address && <p className="restaurant-card__address">
-          <Icon name="mapPin" size={14} /><span>{restaurant.address}</span>
-        </p>}
+        {restaurant.address && (
+          <p className="restaurant-card__address">
+            <Icon name="mapPin" size={14} />
+            <span>{restaurant.address}</span>
+          </p>
+        )}
         <div className="restaurant-card__meta">
           {status === 'DRAFT' && (
-            <progress className="restaurant-card__progress" max={LAST_DATA_STEP} value={progressValue}
-              aria-label={'Tiến độ hồ sơ ' + (restaurant.restaurantName || '')} />
+            <progress
+              className="restaurant-card__progress"
+              max={LAST_DATA_STEP}
+              value={progressValue}
+              aria-label={'Tiến độ hồ sơ ' + (restaurant.restaurantName || '')}
+            />
           )}
           {status === 'APPROVED' && (
             <span className={'restaurant-card__open-inline' + (restaurant.open ? ' is-open' : '')}>
@@ -70,22 +83,40 @@ function RestaurantCard({ restaurant, onDelete }) {
           </div>
         )}
         <div className="restaurant-card__actions">
-          {status === 'APPROVED' && <>
-            <Link to={'/partner/restaurants/' + restaurant.id + '/menu'} className="btn btn--primary btn--sm">
-              <Icon name="utensils" size={15} />Quản lý thực đơn
+          {status === 'APPROVED' && (
+            <>
+              <Link to={'/partner/restaurants/' + restaurant.id + '/menu'} className="btn btn--primary btn--sm">
+                <Icon name="utensils" size={15} />
+                Quản lý thực đơn
+              </Link>
+              <Link to={'/restaurants/' + restaurant.id} className="btn btn--outline btn--sm">
+                <Icon name="externalLink" size={14} />
+                Xem trang quán
+              </Link>
+              <Link
+                to={'/partner/restaurants/' + restaurant.id + '/profile-update'}
+                className="btn btn--outline btn--sm"
+              >
+                <Icon name="edit" size={14} />
+                Đề nghị cập nhật hồ sơ
+              </Link>
+            </>
+          )}
+          {status !== 'APPROVED' && (
+            <Link to={'/partner/register/' + restaurant.id} className="btn btn--primary btn--sm">
+              {action}
             </Link>
-            <Link to={'/restaurants/' + restaurant.id} className="btn btn--outline btn--sm">
-              <Icon name="externalLink" size={14} />Xem trang quán
-            </Link>
-            <Link to={'/partner/restaurants/' + restaurant.id + '/profile-update'} className="btn btn--outline btn--sm">
-              <Icon name="edit" size={14} />Đề nghị cập nhật hồ sơ
-            </Link>
-          </>}
-          {status !== 'APPROVED' && <Link to={'/partner/register/' + restaurant.id} className="btn btn--primary btn--sm">{action}</Link>}
-          {status === 'DRAFT' && <button type="button" className="btn btn--ghost btn--sm btn--danger-text"
-            onClick={() => onDelete(restaurant)}>
-            <Icon name="trash" size={14} />Xóa nháp
-          </button>}
+          )}
+          {status === 'DRAFT' && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm btn--danger-text"
+              onClick={() => onDelete(restaurant)}
+            >
+              <Icon name="trash" size={14} />
+              Xóa nháp
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -178,9 +209,7 @@ export default function MyRestaurantsPage() {
       {shown.length === 0 ? (
         <div className="empty-state">
           <Icon name="store" size={34} />
-          <strong>
-            {activeTab === 'mine' ? 'Bạn chưa có quán nào đang hoạt động' : 'Chưa có hồ sơ đăng ký nào'}
-          </strong>
+          <strong>{activeTab === 'mine' ? 'Bạn chưa có quán nào đang hoạt động' : 'Chưa có hồ sơ đăng ký nào'}</strong>
           <p>Đăng ký quán qua 5 bước đơn giản, ThunderFood sẽ duyệt và đưa quán của bạn lên ứng dụng.</p>
           <Link to="/partner/register" className="btn btn--primary">
             Đăng ký quán ngay
@@ -200,7 +229,12 @@ export default function MyRestaurantsPage() {
           onClose={deleteBusy ? undefined : () => setDeleting(null)}
           footer={
             <>
-              <button type="button" className="btn btn--outline" onClick={() => setDeleting(null)} disabled={deleteBusy}>
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => setDeleting(null)}
+                disabled={deleteBusy}
+              >
                 Hủy
               </button>
               <button type="button" className="btn btn--danger" onClick={confirmDelete} disabled={deleteBusy}>

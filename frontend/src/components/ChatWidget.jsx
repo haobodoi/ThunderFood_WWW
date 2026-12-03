@@ -30,12 +30,21 @@ const DEFAULT_POSITION = { right: 24, bottom: 24 };
 const EDGE = 8;
 
 function readStore(key, fallback) {
-  try { const v = window.localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+  try {
+    const v = window.localStorage.getItem(key);
+    return v == null ? fallback : JSON.parse(v);
+  } catch {
+    return fallback;
+  }
 }
 function writeStore(key, value) {
-  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* trình duyệt chặn lưu trữ: bỏ qua */ }
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* trình duyệt chặn lưu trữ: bỏ qua */
+  }
 }
-const money = value => `${new Intl.NumberFormat('vi-VN').format(Number(value ?? 0))}đ`;
+const money = (value) => `${new Intl.NumberFormat('vi-VN').format(Number(value ?? 0))}đ`;
 
 function useIsMobile() {
   const query = '(max-width: 480px)';
@@ -51,8 +60,17 @@ function useIsMobile() {
 
 function BotIcon({ size = 22 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 4v2.5" />
       <circle cx="12" cy="3" r="1.2" fill="currentColor" stroke="none" />
       <rect x="4" y="6.5" width="16" height="12" rx="4" />
@@ -65,16 +83,71 @@ function BotIcon({ size = 22 }) {
 }
 function Icon({ d, size = 18 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {d}
+    </svg>
   );
 }
-const CloseIcon = props => <Icon {...props} d={<path d="M18 6 6 18M6 6l12 12" />} />;
-const ResetIcon = props => <Icon {...props} d={<><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>} />;
-const SendIcon = props => <Icon {...props} d={<><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></>} />;
-const ExpandIcon = props => <Icon {...props} d={<><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></>} />;
-const StopIcon = props => <Icon {...props} d={<rect x="6" y="6" width="12" height="12" rx="2" />} />;
-const ShrinkIcon = props => <Icon {...props} d={<><path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" /></>} />;
+const CloseIcon = (props) => <Icon {...props} d={<path d="M18 6 6 18M6 6l12 12" />} />;
+const ResetIcon = (props) => (
+  <Icon
+    {...props}
+    d={
+      <>
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </>
+    }
+  />
+);
+const SendIcon = (props) => (
+  <Icon
+    {...props}
+    d={
+      <>
+        <path d="m22 2-7 20-4-9-9-4z" />
+        <path d="M22 2 11 13" />
+      </>
+    }
+  />
+);
+const ExpandIcon = (props) => (
+  <Icon
+    {...props}
+    d={
+      <>
+        <path d="M15 3h6v6" />
+        <path d="M9 21H3v-6" />
+        <path d="M21 3l-7 7" />
+        <path d="M3 21l7-7" />
+      </>
+    }
+  />
+);
+const StopIcon = (props) => <Icon {...props} d={<rect x="6" y="6" width="12" height="12" rx="2" />} />;
+const ShrinkIcon = (props) => (
+  <Icon
+    {...props}
+    d={
+      <>
+        <path d="M4 14h6v6" />
+        <path d="M20 10h-6V4" />
+        <path d="M14 10l7-7" />
+        <path d="M3 21l7-7" />
+      </>
+    }
+  />
+);
 
 function BotAvatar({ small = false }) {
   return (
@@ -88,7 +161,7 @@ function BotAvatar({ small = false }) {
 function RestaurantCards({ items }) {
   return (
     <div className="tf-chat__cards">
-      {items.map(r => (
+      {items.map((r) => (
         <Link key={r.restaurantId} to={`/restaurants/${r.restaurantId}`} className="tf-chat__card">
           <div className="tf-chat__card-media">
             {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span aria-hidden="true">🍽️</span>}
@@ -109,7 +182,7 @@ function RestaurantCards({ items }) {
 function DishCards({ items, pendingId, onAdd }) {
   return (
     <div className="tf-chat__cards">
-      {items.map(d => {
+      {items.map((d) => {
         const disabled = pendingId != null || !d.restaurantOpenNow;
         return (
           <div key={d.itemId} className="tf-chat__card">
@@ -119,13 +192,25 @@ function DishCards({ items, pendingId, onAdd }) {
             <div className="tf-chat__card-body">
               <strong className="tf-chat__card-title">{d.name}</strong>
               <span className="tf-chat__card-price">{money(d.price)}</span>
-              <Link className="tf-chat__card-sub tf-chat__card-shop" to={`/restaurants/${d.restaurantId}`}>{d.restaurantName}</Link>
+              <Link className="tf-chat__card-sub tf-chat__card-shop" to={`/restaurants/${d.restaurantId}`}>
+                {d.restaurantName}
+              </Link>
               {d.restaurantOpenNow ? (
                 <div className="tf-chat__card-actions">
-                  <button type="button" className="tf-chat__card-btn" disabled={disabled} onClick={() => onAdd(d, false)}>
+                  <button
+                    type="button"
+                    className="tf-chat__card-btn"
+                    disabled={disabled}
+                    onClick={() => onAdd(d, false)}
+                  >
                     {pendingId === d.itemId ? '…' : 'Thêm vào giỏ'}
                   </button>
-                  <button type="button" className="tf-chat__card-btn tf-chat__card-btn--primary" disabled={disabled} onClick={() => onAdd(d, true)}>
+                  <button
+                    type="button"
+                    className="tf-chat__card-btn tf-chat__card-btn--primary"
+                    disabled={disabled}
+                    onClick={() => onAdd(d, true)}
+                  >
                     Đặt ngay
                   </button>
                 </div>
@@ -170,7 +255,7 @@ export default function ChatWidget() {
   const userKey = user?.id ?? null;
 
   // Giữ khung chat luôn nằm trong màn hình.
-  const clamp = useCallback(p => {
+  const clamp = useCallback((p) => {
     const el = containerRef.current;
     if (!el) return p;
     const { width, height } = el.getBoundingClientRect();
@@ -184,11 +269,14 @@ export default function ChatWidget() {
 
   useLayoutEffect(() => {
     if (isMobile) return;
-    setPosition(p => { const c = clamp(p); return c.right === p.right && c.bottom === p.bottom ? p : c; });
+    setPosition((p) => {
+      const c = clamp(p);
+      return c.right === p.right && c.bottom === p.bottom ? p : c;
+    });
   }, [open, expanded, isMobile, clamp, messages.length]);
 
   useEffect(() => {
-    const onResize = () => setPosition(p => clamp(p));
+    const onResize = () => setPosition((p) => clamp(p));
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [clamp]);
@@ -204,7 +292,9 @@ export default function ChatWidget() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = e => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -262,14 +352,25 @@ export default function ChatWidget() {
     setPosition(DEFAULT_POSITION);
     writeStore(POSITION_KEY, DEFAULT_POSITION);
   }
-  const dragHandlers = { onPointerDown: startDrag, onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag };
+  const dragHandlers = {
+    onPointerDown: startDrag,
+    onPointerMove: moveDrag,
+    onPointerUp: endDrag,
+    onPointerCancel: endDrag,
+  };
 
   function toggleOpen() {
-    if (suppressClick.current) { suppressClick.current = false; return; }
-    setOpen(v => !v);
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    setOpen((v) => !v);
   }
   function toggleExpanded() {
-    setExpanded(v => { writeStore(EXPANDED_KEY, !v); return !v; });
+    setExpanded((v) => {
+      writeStore(EXPANDED_KEY, !v);
+      return !v;
+    });
   }
 
   // retry = true: gửi lại câu hỏi vừa lỗi mà không lặp lại bong bóng tin nhắn của khách.
@@ -277,7 +378,7 @@ export default function ChatWidget() {
     const message = text.trim();
     if (!message || busy) return;
     if (!retry) {
-      setMessages(list => [...list, { role: 'user', text: message }]);
+      setMessages((list) => [...list, { role: 'user', text: message }]);
       setInput('');
     }
     const controller = new AbortController();
@@ -288,14 +389,22 @@ export default function ChatWidget() {
     try {
       const res = await aiApi.assistantChat(message, controller.signal);
       if (requestRef.current !== controller) return;
-      setMessages(list => [...list, {
-        role: 'assistant', text: res.answer, sources: res.sources,
-        restaurants: res.restaurants ?? [], dishes: res.dishes ?? [],
-      }]);
+      setMessages((list) => [
+        ...list,
+        {
+          role: 'assistant',
+          text: res.answer,
+          sources: res.sources,
+          restaurants: res.restaurants ?? [],
+          dishes: res.dishes ?? [],
+        },
+      ]);
       if (res.cartUpdated) cart?.refresh?.();
     } catch (err) {
       if (requestRef.current !== controller) return;
-      setError(getAiErrorMessage(err, 'Trợ lý chưa trả lời được lúc này, vui lòng thử lại.') ?? 'Đã dừng chờ câu trả lời.');
+      setError(
+        getAiErrorMessage(err, 'Trợ lý chưa trả lời được lúc này, vui lòng thử lại.') ?? 'Đã dừng chờ câu trả lời.',
+      );
       setRetryText(message);
     } finally {
       if (requestRef.current === controller) {
@@ -321,7 +430,7 @@ export default function ChatWidget() {
         setOpen(false);
         navigate(`/customer/checkout/${updated.cartId}`);
       } else {
-        setMessages(list => [...list, { role: 'notice', text: `Đã thêm 1 phần ${dish.name} vào giỏ hàng.` }]);
+        setMessages((list) => [...list, { role: 'notice', text: `Đã thêm 1 phần ${dish.name} vào giỏ hàng.` }]);
       }
     } catch (err) {
       setError(getErrorMessage(err, err?.message || 'Chưa thêm được món, vui lòng thử lại.'));
@@ -339,22 +448,36 @@ export default function ChatWidget() {
     setMessages([]);
     setError('');
     setRetryText('');
-    try { await aiApi.resetAssistant(); } catch { /* bỏ qua: hội thoại mới vẫn hiển thị trống */ }
+    try {
+      await aiApi.resetAssistant();
+    } catch {
+      /* bỏ qua: hội thoại mới vẫn hiển thị trống */
+    }
   }
 
   const greeting = user?.fullName ? `Xin chào ${user.fullName}!` : 'Xin chào!';
   const restaurantMatch = pathname.match(/^\/restaurants\/(\d+)$/);
   const activeRestCart = restaurantMatch ? cart?.find?.(restaurantMatch[1]) : null;
-  const hasFloatingCart = Boolean(activeRestCart && (Number(activeRestCart.quantity || 0) > 0 || activeRestCart.items?.length > 0));
+  const hasFloatingCart = Boolean(
+    activeRestCart && (Number(activeRestCart.quantity || 0) > 0 || activeRestCart.items?.length > 0),
+  );
   const style = isMobile ? undefined : { right: position.right, bottom: position.bottom };
 
   return (
     <div className={`tf-chat${hasFloatingCart ? ' tf-chat--above-cart' : ''}`} ref={containerRef} style={style}>
       {open && (
-        <section id="tf-chat-panel" className={`tf-chat__panel${expanded ? ' tf-chat__panel--expanded' : ''}`}
-          role="dialog" aria-label="Trợ lý ảo ThunderFood">
-          <header className="tf-chat__header" {...dragHandlers} onDoubleClick={resetPosition}
-            title={isMobile ? undefined : 'Kéo để di chuyển · nhấp đúp để về góc phải'}>
+        <section
+          id="tf-chat-panel"
+          className={`tf-chat__panel${expanded ? ' tf-chat__panel--expanded' : ''}`}
+          role="dialog"
+          aria-label="Trợ lý ảo ThunderFood"
+        >
+          <header
+            className="tf-chat__header"
+            {...dragHandlers}
+            onDoubleClick={resetPosition}
+            title={isMobile ? undefined : 'Kéo để di chuyển · nhấp đúp để về góc phải'}
+          >
             <BotAvatar />
             <div className="tf-chat__heading">
               <p className="tf-chat__title">Trợ lý ảo ThunderFood</p>
@@ -362,18 +485,34 @@ export default function ChatWidget() {
             </div>
             <div className="tf-chat__header-actions">
               {isCustomer && (
-                <button type="button" className="tf-chat__icon-btn" onClick={resetConversation}
-                  aria-label="Bắt đầu cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
+                <button
+                  type="button"
+                  className="tf-chat__icon-btn"
+                  onClick={resetConversation}
+                  aria-label="Bắt đầu cuộc trò chuyện mới"
+                  title="Cuộc trò chuyện mới"
+                >
                   <ResetIcon />
                 </button>
               )}
               {!isMobile && (
-                <button type="button" className="tf-chat__icon-btn" onClick={toggleExpanded}
-                  aria-label={expanded ? 'Thu nhỏ khung chat' : 'Phóng to khung chat'} title={expanded ? 'Thu nhỏ' : 'Phóng to'}>
+                <button
+                  type="button"
+                  className="tf-chat__icon-btn"
+                  onClick={toggleExpanded}
+                  aria-label={expanded ? 'Thu nhỏ khung chat' : 'Phóng to khung chat'}
+                  title={expanded ? 'Thu nhỏ' : 'Phóng to'}
+                >
                   {expanded ? <ShrinkIcon /> : <ExpandIcon />}
                 </button>
               )}
-              <button type="button" className="tf-chat__icon-btn" onClick={() => setOpen(false)} aria-label="Đóng trợ lý" title="Đóng">
+              <button
+                type="button"
+                className="tf-chat__icon-btn"
+                onClick={() => setOpen(false)}
+                aria-label="Đóng trợ lý"
+                title="Đóng"
+              >
                 <CloseIcon />
               </button>
             </div>
@@ -383,18 +522,26 @@ export default function ChatWidget() {
             <div className="tf-chat__row">
               <BotAvatar small />
               <div className="tf-chat__intro">
-                <p><strong>{greeting}</strong> Mình là trợ lý tự động của ThunderFood, trả lời bằng AI.</p>
+                <p>
+                  <strong>{greeting}</strong> Mình là trợ lý tự động của ThunderFood, trả lời bằng AI.
+                </p>
                 {isCustomer ? (
                   <>
                     <p>Mình có thể giúp bạn:</p>
-                    <ul>{CAPABILITIES.map(c => <li key={c}>{c}</li>)}</ul>
+                    <ul>
+                      {CAPABILITIES.map((c) => (
+                        <li key={c}>{c}</li>
+                      ))}
+                    </ul>
                   </>
                 ) : user ? (
                   <p>Trợ lý ảo hiện chỉ dành cho tài khoản khách hàng.</p>
                 ) : (
                   <>
                     <p>Đăng nhập tài khoản khách hàng để mình tìm quán, gợi ý món và đặt món giúp bạn.</p>
-                    <Link className="btn btn--primary tf-chat__login" to="/login" onClick={() => setOpen(false)}>Đăng nhập</Link>
+                    <Link className="btn btn--primary tf-chat__login" to="/login" onClick={() => setOpen(false)}>
+                      Đăng nhập
+                    </Link>
                   </>
                 )}
               </div>
@@ -402,8 +549,14 @@ export default function ChatWidget() {
 
             {isCustomer && messages.length === 0 && (
               <div className="tf-chat__chips">
-                {SUGGESTIONS.map(s => (
-                  <button key={s.label} type="button" className="tf-chat__chip" onClick={() => ask(s.text)} disabled={busy}>
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    className="tf-chat__chip"
+                    onClick={() => ask(s.text)}
+                    disabled={busy}
+                  >
                     {s.label}
                   </button>
                 ))}
@@ -426,7 +579,8 @@ export default function ChatWidget() {
                       {m.role === 'assistant' ? <ChatMarkdown text={m.text} /> : <p>{m.text}</p>}
                       {m.sources?.length > 0 && (
                         <small className="tf-chat__sources">
-                          Tham khảo: {m.sources.map(f => String(f).replace(/\.md$/, '').replace(/-/g, ' ')).join(', ')}
+                          Tham khảo:{' '}
+                          {m.sources.map((f) => String(f).replace(/\.md$/, '').replace(/-/g, ' ')).join(', ')}
                         </small>
                       )}
                     </div>
@@ -451,13 +605,19 @@ export default function ChatWidget() {
               <div className="tf-chat__row" role="status" aria-label="Trợ lý đang trả lời">
                 <BotAvatar small />
                 <div className="tf-chat__msg tf-chat__msg--assistant tf-chat__waiting">
-                  <span className="tf-chat__typing"><span /><span /><span /></span>
+                  <span className="tf-chat__typing">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
                   {elapsed >= 3 && (
                     <span className="tf-chat__elapsed">
                       {elapsed >= 15 ? `Vẫn đang xử lý… ${elapsed} giây` : `${elapsed} giây`}
                     </span>
                   )}
-                  <button type="button" className="tf-chat__stop" onClick={cancelAsk}>Dừng</button>
+                  <button type="button" className="tf-chat__stop" onClick={cancelAsk}>
+                    Dừng
+                  </button>
                 </div>
               </div>
             )}
@@ -465,7 +625,9 @@ export default function ChatWidget() {
               <div role="alert" className="tf-chat__error">
                 <span>{error}</span>
                 {retryText && (
-                  <button type="button" className="tf-chat__retry" onClick={() => ask(retryText, true)}>Thử lại</button>
+                  <button type="button" className="tf-chat__retry" onClick={() => ask(retryText, true)}>
+                    Thử lại
+                  </button>
                 )}
               </div>
             )}
@@ -473,7 +635,13 @@ export default function ChatWidget() {
 
           {isCustomer && (
             <footer className="tf-chat__footer">
-              <form className="tf-chat__form" onSubmit={e => { e.preventDefault(); ask(input); }}>
+              <form
+                className="tf-chat__form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  ask(input);
+                }}
+              >
                 <input
                   ref={inputRef}
                   name="message"
@@ -481,11 +649,16 @@ export default function ChatWidget() {
                   maxLength={500}
                   aria-label="Tin nhắn cho trợ lý"
                   placeholder="Hỏi về món ăn, quán, giỏ hàng…"
-                  onChange={e => setInput(e.target.value)}
+                  onChange={(e) => setInput(e.target.value)}
                 />
                 {busy ? (
-                  <button type="button" className="tf-chat__send tf-chat__send--stop" onClick={cancelAsk}
-                    aria-label="Dừng chờ câu trả lời" title="Dừng">
+                  <button
+                    type="button"
+                    className="tf-chat__send tf-chat__send--stop"
+                    onClick={cancelAsk}
+                    aria-label="Dừng chờ câu trả lời"
+                    title="Dừng"
+                  >
                     <StopIcon />
                   </button>
                 ) : (
@@ -494,7 +667,9 @@ export default function ChatWidget() {
                   </button>
                 )}
               </form>
-              <p className="tf-chat__disclaimer">Trả lời tự động bởi AI, có thể chưa chính xác. Hãy kiểm tra giỏ hàng trước khi đặt.</p>
+              <p className="tf-chat__disclaimer">
+                Trả lời tự động bởi AI, có thể chưa chính xác. Hãy kiểm tra giỏ hàng trước khi đặt.
+              </p>
             </footer>
           )}
         </section>
