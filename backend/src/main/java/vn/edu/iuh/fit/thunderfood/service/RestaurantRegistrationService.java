@@ -1,5 +1,14 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.iuh.fit.thunderfood.dto.OpeningHourDto;
@@ -23,18 +32,6 @@ import vn.edu.iuh.fit.thunderfood.repository.TagRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
 import vn.edu.iuh.fit.thunderfood.util.ProvinceUtil;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 @Service
 @Transactional
 public class RestaurantRegistrationService {
@@ -45,9 +42,10 @@ public class RestaurantRegistrationService {
     private final TagRepository tagRepository;
     private final FileStorageService fileStorageService;
 
-    public RestaurantRegistrationService(RestaurantRepository restaurantRepository,
-                                         TagRepository tagRepository,
-                                         FileStorageService fileStorageService) {
+    public RestaurantRegistrationService(
+            RestaurantRepository restaurantRepository,
+            TagRepository tagRepository,
+            FileStorageService fileStorageService) {
         this.restaurantRepository = restaurantRepository;
         this.tagRepository = tagRepository;
         this.fileStorageService = fileStorageService;
@@ -81,8 +79,8 @@ public class RestaurantRegistrationService {
         return RestaurantRegistrationDto.from(restaurant);
     }
 
-    public RestaurantRegistrationDto updateRepresentative(Long ownerId, Long restaurantId,
-                                                          RestaurantRepresentativeDto dto) {
+    public RestaurantRegistrationDto updateRepresentative(
+            Long ownerId, Long restaurantId, RestaurantRepresentativeDto dto) {
         RestaurantEntity restaurant = findEditable(ownerId, restaurantId);
         requireStep(restaurant, 1);
 
@@ -163,7 +161,8 @@ public class RestaurantRegistrationService {
 
         Set<Integer> serviceIds = new LinkedHashSet<>(dto.serviceTypeIds());
         Set<Integer> cuisineIds = new LinkedHashSet<>(dto.cuisineIds());
-        Map<Integer, TagEntity> tags = tagRepository.findAllById(
+        Map<Integer, TagEntity> tags = tagRepository
+                .findAllById(
                         Stream.concat(serviceIds.stream(), cuisineIds.stream()).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(TagEntity::getId, tag -> tag));
@@ -184,8 +183,9 @@ public class RestaurantRegistrationService {
         restaurant.getOpeningHours().clear();
         dto.openingHours().stream()
                 .sorted(Comparator.comparing(OpeningHourDto::dayOfWeek).thenComparing(OpeningHourDto::openTime))
-                .forEach(h -> restaurant.getOpeningHours().add(
-                        new OpeningHourEntity(restaurant, h.dayOfWeek(), h.openTime(), h.closeTime())));
+                .forEach(h -> restaurant
+                        .getOpeningHours()
+                        .add(new OpeningHourEntity(restaurant, h.dayOfWeek(), h.openTime(), h.closeTime())));
         restaurant.getTags().clear();
         Stream.concat(serviceIds.stream(), cuisineIds.stream()).map(tags::get).forEach(restaurant.getTags()::add);
         restaurant.setAvatarImage(dto.avatarImage());
@@ -268,9 +268,16 @@ public class RestaurantRegistrationService {
             return "Thông tin quán - Cơ bản";
         }
         boolean individual = r.getBusinessType() == BusinessTypeEnum.INDIVIDUAL;
-        if (r.getBusinessType() == null || r.getIdIssuedDate() == null
-                || anyBlank(r.getRepFullName(), r.getRepEmail(), r.getRepPhone(), r.getIdNumber(),
-                r.getIdIssuedPlace(), r.getIdFrontImage(), r.getIdBackImage())
+        if (r.getBusinessType() == null
+                || r.getIdIssuedDate() == null
+                || anyBlank(
+                        r.getRepFullName(),
+                        r.getRepEmail(),
+                        r.getRepPhone(),
+                        r.getIdNumber(),
+                        r.getIdIssuedPlace(),
+                        r.getIdFrontImage(),
+                        r.getIdBackImage())
                 || (!individual && anyBlank(r.getBusinessName(), r.getTaxCode(), r.getBusinessLicenseImage()))) {
             return "Thông tin người đại diện";
         }
@@ -279,7 +286,9 @@ public class RestaurantRegistrationService {
         }
         boolean hasService = r.getTags().stream().anyMatch(t -> t.getTagType() == TagTypeEnum.SERVICE_TYPE);
         boolean hasCuisine = r.getTags().stream().anyMatch(t -> t.getTagType() == TagTypeEnum.CUISINE);
-        if (r.getOpeningHours().isEmpty() || !hasService || !hasCuisine
+        if (r.getOpeningHours().isEmpty()
+                || !hasService
+                || !hasCuisine
                 || anyBlank(r.getAvatarImage(), r.getCoverImage())) {
             return "Thông tin quán - Chi tiết";
         }
@@ -296,7 +305,8 @@ public class RestaurantRegistrationService {
     }
 
     private RestaurantEntity findOwned(Long ownerId, Long restaurantId) {
-        return restaurantRepository.findByIdAndOwnerUserId(restaurantId, ownerId)
+        return restaurantRepository
+                .findByIdAndOwnerUserId(restaurantId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ đăng ký quán"));
     }
 

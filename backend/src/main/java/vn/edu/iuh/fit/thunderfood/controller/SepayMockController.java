@@ -31,9 +31,11 @@ public class SepayMockController {
     }
 
     @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<MockPaymentResult> pay(@RequestHeader(value = "Authorization", required = false) String authorization,
-                                                 @Valid @RequestBody Request request) {
-        if (!sepay.verifiesMock(authorization)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    public ResponseEntity<MockPaymentResult> pay(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @Valid @RequestBody Request request) {
+        if (!sepay.verifiesMock(authorization))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(payments.simulateSepay(request.code()));
     }
 }

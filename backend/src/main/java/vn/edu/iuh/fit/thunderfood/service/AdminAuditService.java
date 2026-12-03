@@ -8,8 +8,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminAuditService {
     private final JdbcTemplate jdbc;
     private final CustomerRules rules;
-    public AdminAuditService(JdbcTemplate jdbc, CustomerRules rules) { this.jdbc=jdbc; this.rules=rules; }
-    @Transactional public void record(long actor, String action, String target, String detail) {
-        jdbc.update("INSERT INTO admin_activity_logs(actor_id,action,target,detail,created_at) VALUES(?,?,?,?,?)", actor, action, target, detail, rules.now());
+
+    public AdminAuditService(JdbcTemplate jdbc, CustomerRules rules) {
+        this.jdbc = jdbc;
+        this.rules = rules;
+    }
+
+    @Transactional
+    public void record(long actor, String action, String target, String detail) {
+        jdbc.update(
+                "INSERT INTO admin_activity_logs(actor_id,action,target,detail,created_at) VALUES(?,?,?,?,?)",
+                actor,
+                action,
+                target,
+                detail,
+                rules.now());
     }
 }

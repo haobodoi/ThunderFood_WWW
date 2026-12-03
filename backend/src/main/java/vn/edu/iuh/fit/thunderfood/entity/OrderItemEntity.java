@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 
 @Entity
@@ -35,16 +34,16 @@ public class OrderItemEntity {
     @Column(name = "note", length = 500)
     private String note;
 
-    protected OrderItemEntity() {
-    }
+    protected OrderItemEntity() {}
 
-    public OrderItemEntity(OrderEntity order,
-                           Long itemId,
-                           String itemName,
-                           BigDecimal unitPrice,
-                           Integer quantity,
-                           BigDecimal lineTotal,
-                           String note) {
+    public OrderItemEntity(
+            OrderEntity order,
+            Long itemId,
+            String itemName,
+            BigDecimal unitPrice,
+            Integer quantity,
+            BigDecimal lineTotal,
+            String note) {
         this.order = order;
         this.itemId = itemId;
         this.itemName = itemName;

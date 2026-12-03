@@ -6,9 +6,10 @@ import jakarta.persistence.*;
 @Table(
         name = "menu_categories",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_category_name", columnNames = {"restaurant_id", "category_name"})
-        }
-)
+            @UniqueConstraint(
+                    name = "uq_category_name",
+                    columnNames = {"restaurant_id", "category_name"})
+        })
 public class MenuCategoryEntity {
 
     @Id
@@ -31,11 +32,16 @@ public class MenuCategoryEntity {
 
     @Column(name = "is_visible", nullable = false)
     private boolean visible = true;
-    public boolean isVisible() { return visible; }
-    public void setVisible(boolean visible) { this.visible = visible; }
 
-    public MenuCategoryEntity() {
+    public boolean isVisible() {
+        return visible;
     }
+
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+
+    public MenuCategoryEntity() {}
 
     public MenuCategoryEntity(Long restaurantId, String categoryName, Integer displayOrder) {
         this.restaurantId = restaurantId;

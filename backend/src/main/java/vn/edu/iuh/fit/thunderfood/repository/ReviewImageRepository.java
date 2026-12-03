@@ -1,10 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.repository;
 
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import vn.edu.iuh.fit.thunderfood.entity.ReviewImageEntity;
-
-import java.util.Optional;
 
 public interface ReviewImageRepository extends JpaRepository<ReviewImageEntity, Long> {
 

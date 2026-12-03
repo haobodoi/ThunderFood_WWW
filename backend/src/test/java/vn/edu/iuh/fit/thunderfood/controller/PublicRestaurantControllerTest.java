@@ -1,5 +1,13 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -9,15 +17,6 @@ import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.service.PublicRestaurantService;
 
-import java.math.BigDecimal;
-import java.util.List;
-
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @WebMvcTest(PublicRestaurantController.class)
 class PublicRestaurantControllerTest extends ControllerWebMvcTestSupport {
 
@@ -26,22 +25,32 @@ class PublicRestaurantControllerTest extends ControllerWebMvcTestSupport {
 
     private static RestaurantPublicDto sampleRestaurant(long id) {
         return new RestaurantPublicDto(
-                id, "Bếp Nhà Bình - Cơm tấm", "Bếp Nhà Bình", "Cơm tấm", "Quận 1",
-                "0901234567", "Thành phố Hồ Chí Minh", "Phường Bến Nghé", "12 Lê Lợi",
-                "12 Lê Lợi, Phường Bến Nghé, Thành phố Hồ Chí Minh", "Quán cơm tấm truyền thống",
-                "/uploads/public/avatar.jpg", "/uploads/public/cover.jpg",
-                new BigDecimal("15000"), true, new BigDecimal("4.8"), 12L, List.of(), List.of()
-        );
+                id,
+                "Bếp Nhà Bình - Cơm tấm",
+                "Bếp Nhà Bình",
+                "Cơm tấm",
+                "Quận 1",
+                "0901234567",
+                "Thành phố Hồ Chí Minh",
+                "Phường Bến Nghé",
+                "12 Lê Lợi",
+                "12 Lê Lợi, Phường Bến Nghé, Thành phố Hồ Chí Minh",
+                "Quán cơm tấm truyền thống",
+                "/uploads/public/avatar.jpg",
+                "/uploads/public/cover.jpg",
+                new BigDecimal("15000"),
+                true,
+                new BigDecimal("4.8"),
+                12L,
+                List.of(),
+                List.of());
     }
 
     @Test
     void listsApprovedRestaurantsPubliclyWithKeywordAndProvince() throws Exception {
-        when(publicRestaurantService.search("cơm", "Thành phố Hồ Chí Minh"))
-                .thenReturn(List.of(sampleRestaurant(1L)));
+        when(publicRestaurantService.search("cơm", "Thành phố Hồ Chí Minh")).thenReturn(List.of(sampleRestaurant(1L)));
 
-        mvc.perform(get("/api/restaurants")
-                        .param("keyword", "cơm")
-                        .param("province", "Thành phố Hồ Chí Minh"))
+        mvc.perform(get("/api/restaurants").param("keyword", "cơm").param("province", "Thành phố Hồ Chí Minh"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].open").value(true))
@@ -52,10 +61,10 @@ class PublicRestaurantControllerTest extends ControllerWebMvcTestSupport {
 
     @Test
     void returnsSearchSuggestionsPublicly() throws Exception {
-        when(publicRestaurantService.suggestions("phở")).thenReturn(List.of(
-                new RestaurantSuggestionDto("RESTAURANT", 2L, "Phở Thìn", null, null, true),
-                new RestaurantSuggestionDto("ITEM", 2L, "Phở Thìn", 10L, "Phở bò tái lăn", true)
-        ));
+        when(publicRestaurantService.suggestions("phở"))
+                .thenReturn(List.of(
+                        new RestaurantSuggestionDto("RESTAURANT", 2L, "Phở Thìn", null, null, true),
+                        new RestaurantSuggestionDto("ITEM", 2L, "Phở Thìn", 10L, "Phở bò tái lăn", true)));
 
         mvc.perform(get("/api/restaurants/suggestions").param("keyword", "phở"))
                 .andExpect(status().isOk())
@@ -83,14 +92,22 @@ class PublicRestaurantControllerTest extends ControllerWebMvcTestSupport {
     @Test
     void returnsPublicMenuAndRejectsInvalidIdFormat() throws Exception {
         var item = new MenuItemResponseDto(
-                10L, 1L, 3L, "Món chính", "Cơm sườn bì chả", "Sườn nướng than",
-                new BigDecimal("55000"), "/uploads/public/item.jpg", true,
-                ApprovalStatusEnum.APPROVED, null, null, null
-        );
-        when(publicRestaurantService.getMenu(1L)).thenReturn(new RestaurantMenuResponseDto(
-                sampleRestaurant(1L),
-                List.of(new CategoryWithItemsDto(3L, "Món chính", 1, List.of(item)))
-        ));
+                10L,
+                1L,
+                3L,
+                "Món chính",
+                "Cơm sườn bì chả",
+                "Sườn nướng than",
+                new BigDecimal("55000"),
+                "/uploads/public/item.jpg",
+                true,
+                ApprovalStatusEnum.APPROVED,
+                null,
+                null,
+                null);
+        when(publicRestaurantService.getMenu(1L))
+                .thenReturn(new RestaurantMenuResponseDto(
+                        sampleRestaurant(1L), List.of(new CategoryWithItemsDto(3L, "Món chính", 1, List.of(item)))));
 
         mvc.perform(get("/api/restaurants/1/menu"))
                 .andExpect(status().isOk())

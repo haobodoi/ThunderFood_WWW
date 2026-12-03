@@ -1,18 +1,17 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
-import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
-
-import javax.imageio.IIOException;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.event.IIOReadWarningListener;
-import javax.imageio.stream.ImageInputStream;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
+import javax.imageio.IIOException;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.event.IIOReadWarningListener;
+import javax.imageio.stream.ImageInputStream;
+import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 
 /**
  * Kiểm tra ảnh tải lên bằng cách giải mã thật toàn bộ nội dung (F03).
@@ -24,8 +23,7 @@ final class ImageContentValidator {
     static final String UNSUPPORTED = "Chỉ nhận ảnh định dạng JPG, PNG hoặc WEBP";
     static final String CORRUPTED = "Ảnh bị hỏng hoặc không đọc được. Vui lòng chọn ảnh JPG, PNG hoặc WEBP khác.";
 
-    private ImageContentValidator() {
-    }
+    private ImageContentValidator() {}
 
     /** Trả về đuôi file (jpg, png, webp) khi ảnh hợp lệ; ném BusinessException (HTTP 400) khi không phải ảnh thật. */
     static String validate(byte[] bytes) {
@@ -100,12 +98,26 @@ final class ImageContentValidator {
         if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
             return "jpg";
         }
-        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G'
-                && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) {
+        if (b.length >= 8
+                && (b[0] & 0xFF) == 0x89
+                && b[1] == 'P'
+                && b[2] == 'N'
+                && b[3] == 'G'
+                && b[4] == 0x0D
+                && b[5] == 0x0A
+                && b[6] == 0x1A
+                && b[7] == 0x0A) {
             return "png";
         }
-        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
-                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+        if (b.length >= 12
+                && b[0] == 'R'
+                && b[1] == 'I'
+                && b[2] == 'F'
+                && b[3] == 'F'
+                && b[8] == 'W'
+                && b[9] == 'E'
+                && b[10] == 'B'
+                && b[11] == 'P') {
             return "webp";
         }
         return null;

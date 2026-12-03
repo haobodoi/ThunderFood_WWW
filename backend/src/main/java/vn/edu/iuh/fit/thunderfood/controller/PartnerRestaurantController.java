@@ -1,6 +1,7 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,8 +22,6 @@ import vn.edu.iuh.fit.thunderfood.dto.RestaurantSummaryDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.service.RestaurantRegistrationService;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/partner/restaurants")
 public class PartnerRestaurantController {
@@ -40,8 +39,8 @@ public class PartnerRestaurantController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RestaurantRegistrationDto create(@AuthenticationPrincipal UserDetailsDto principal,
-                                            @Valid @RequestBody RestaurantBasicDto request) {
+    public RestaurantRegistrationDto create(
+            @AuthenticationPrincipal UserDetailsDto principal, @Valid @RequestBody RestaurantBasicDto request) {
         return registrationService.create(principal.getId(), request);
     }
 
@@ -51,30 +50,34 @@ public class PartnerRestaurantController {
     }
 
     @PutMapping("/{id}/basic")
-    public RestaurantRegistrationDto updateBasic(@AuthenticationPrincipal UserDetailsDto principal,
-                                                 @PathVariable Long id,
-                                                 @Valid @RequestBody RestaurantBasicDto request) {
+    public RestaurantRegistrationDto updateBasic(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long id,
+            @Valid @RequestBody RestaurantBasicDto request) {
         return registrationService.updateBasic(principal.getId(), id, request);
     }
 
     @PutMapping("/{id}/representative")
-    public RestaurantRegistrationDto updateRepresentative(@AuthenticationPrincipal UserDetailsDto principal,
-                                                          @PathVariable Long id,
-                                                          @Valid @RequestBody RestaurantRepresentativeDto request) {
+    public RestaurantRegistrationDto updateRepresentative(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long id,
+            @Valid @RequestBody RestaurantRepresentativeDto request) {
         return registrationService.updateRepresentative(principal.getId(), id, request);
     }
 
     @PutMapping("/{id}/bank")
-    public RestaurantRegistrationDto updateBank(@AuthenticationPrincipal UserDetailsDto principal,
-                                                @PathVariable Long id,
-                                                @Valid @RequestBody RestaurantBankDto request) {
+    public RestaurantRegistrationDto updateBank(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long id,
+            @Valid @RequestBody RestaurantBankDto request) {
         return registrationService.updateBank(principal.getId(), id, request);
     }
 
     @PutMapping("/{id}/details")
-    public RestaurantRegistrationDto updateDetails(@AuthenticationPrincipal UserDetailsDto principal,
-                                                   @PathVariable Long id,
-                                                   @Valid @RequestBody RestaurantDetailsDto request) {
+    public RestaurantRegistrationDto updateDetails(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long id,
+            @Valid @RequestBody RestaurantDetailsDto request) {
         return registrationService.updateDetails(principal.getId(), id, request);
     }
 

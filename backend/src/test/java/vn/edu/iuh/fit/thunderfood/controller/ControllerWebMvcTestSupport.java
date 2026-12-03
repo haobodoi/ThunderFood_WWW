@@ -1,5 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.controller;
 
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -15,16 +19,14 @@ import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.service.AuthService;
 import vn.edu.iuh.fit.thunderfood.service.MyUserDetailsService;
 
-import java.util.Optional;
-
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-
 @Import({SecurityConfig.class, SecurityHandler.class})
 @MockitoBean(types = {AuthService.class, MyUserDetailsService.class, WebConfig.class})
 abstract class ControllerWebMvcTestSupport {
-    @Autowired MockMvc mvc;
-    @MockitoBean UserRepository users;
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    UserRepository users;
 
     RequestPostProcessor account(long id, String roleCode) {
         var role = new RoleEntity();

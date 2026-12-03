@@ -16,10 +16,13 @@ import vn.edu.iuh.fit.thunderfood.service.ShoppingAssistantService.AssistantRepl
 public class AssistantChatController {
     private final ShoppingAssistantService assistant;
 
-    public AssistantChatController(ShoppingAssistantService assistant) { this.assistant = assistant; }
+    public AssistantChatController(ShoppingAssistantService assistant) {
+        this.assistant = assistant;
+    }
 
     @PostMapping
-    public AssistantReply chat(@AuthenticationPrincipal UserDetailsDto user, @Valid @RequestBody AssistantMessage request) {
+    public AssistantReply chat(
+            @AuthenticationPrincipal UserDetailsDto user, @Valid @RequestBody AssistantMessage request) {
         return assistant.chat(user.getId(), request.message().trim());
     }
 
@@ -29,5 +32,6 @@ public class AssistantChatController {
         return ResponseEntity.noContent().build();
     }
 
-    public record AssistantMessage(@NotBlank @Size(max = 500) String message) {}
+    public record AssistantMessage(
+            @NotBlank @Size(max = 500) String message) {}
 }

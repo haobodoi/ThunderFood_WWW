@@ -21,15 +21,37 @@ public class TagEntity {
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder = 0;
 
-    public TagEntity() {
+    public TagEntity() {}
+
+    public Integer getId() {
+        return id;
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-    public TagTypeEnum getTagType() { return tagType; }
-    public void setTagType(TagTypeEnum tagType) { this.tagType = tagType; }
-    public String getTagName() { return tagName; }
-    public void setTagName(String tagName) { this.tagName = tagName; }
-    public Integer getDisplayOrder() { return displayOrder; }
-    public void setDisplayOrder(Integer displayOrder) { this.displayOrder = displayOrder; }
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public TagTypeEnum getTagType() {
+        return tagType;
+    }
+
+    public void setTagType(TagTypeEnum tagType) {
+        this.tagType = tagType;
+    }
+
+    public String getTagName() {
+        return tagName;
+    }
+
+    public void setTagName(String tagName) {
+        this.tagName = tagName;
+    }
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
+    public void setDisplayOrder(Integer displayOrder) {
+        this.displayOrder = displayOrder;
+    }
 }

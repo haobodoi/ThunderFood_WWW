@@ -1,5 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.Optional;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -9,8 +10,6 @@ import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.entity.UserEntity;
 import vn.edu.iuh.fit.thunderfood.repository.UserRepository;
 import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
-
-import java.util.Optional;
 
 @Service
 public class MyUserDetailsService implements UserDetailsService {

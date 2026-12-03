@@ -1,6 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.repository;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -9,10 +12,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.edu.iuh.fit.thunderfood.entity.MenuItemEntity;
 import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
-
-import java.util.List;
-import java.util.Optional;
-import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface MenuItemRepository extends JpaRepository<MenuItemEntity, Long> {
@@ -43,11 +42,12 @@ public interface MenuItemRepository extends JpaRepository<MenuItemEntity, Long> 
     @Query("SELECT m FROM MenuItemEntity m JOIN FETCH m.restaurant WHERE m.id = :id")
     Optional<MenuItemEntity> findWithLockById(@Param("id") Long id);
 
-    @Query("SELECT m FROM MenuItemEntity m JOIN FETCH m.restaurant r LEFT JOIN m.category c WHERE m.deleted = false AND m.available = true " +
-            "AND m.approvalStatus = vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum.APPROVED " +
-            "AND (m.categoryId IS NULL OR c.visible = true) " +
-            "AND r.status = vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum.APPROVED " +
-            "AND (:keyword IS NULL OR LOWER(m.itemName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
-            "ORDER BY r.open DESC, m.updatedAt DESC, m.id DESC")
+    @Query(
+            "SELECT m FROM MenuItemEntity m JOIN FETCH m.restaurant r LEFT JOIN m.category c WHERE m.deleted = false AND m.available = true "
+                    + "AND m.approvalStatus = vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum.APPROVED "
+                    + "AND (m.categoryId IS NULL OR c.visible = true) "
+                    + "AND r.status = vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum.APPROVED "
+                    + "AND (:keyword IS NULL OR LOWER(m.itemName) LIKE LOWER(CONCAT('%', :keyword, '%'))) "
+                    + "ORDER BY r.open DESC, m.updatedAt DESC, m.id DESC")
     List<MenuItemEntity> findPublicSuggestions(@Param("keyword") String keyword, Pageable pageable);
 }

@@ -1,5 +1,10 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -13,12 +18,6 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
 /** Nạp tài liệu chính sách vào vector store: đọc -> chia nhỏ -> lưu (embedding do VectorStore thực hiện). */
 @Component
 @ConditionalOnProperty(name = "app.ai.rag.enabled", havingValue = "true")
@@ -26,7 +25,9 @@ public class PolicyDocumentIngestor {
     private static final Logger log = LoggerFactory.getLogger(PolicyDocumentIngestor.class);
     private final VectorStore vectorStore;
 
-    public PolicyDocumentIngestor(VectorStore vectorStore) { this.vectorStore = vectorStore; }
+    public PolicyDocumentIngestor(VectorStore vectorStore) {
+        this.vectorStore = vectorStore;
+    }
 
     @EventListener(ApplicationReadyEvent.class)
     public void ingest() throws IOException {
@@ -40,8 +41,10 @@ public class PolicyDocumentIngestor {
             for (int i = 0; i < parts.size(); i++) {
                 String source = file.getFilename() + "#" + i;
                 // ID cố định: chạy lại ứng dụng sẽ ghi đè đúng các đoạn cũ, không nhân đôi dữ liệu.
-                String id = UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8)).toString();
-                var metadata = new java.util.HashMap<String, Object>(parts.get(i).getMetadata());
+                String id = UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8))
+                        .toString();
+                var metadata =
+                        new java.util.HashMap<String, Object>(parts.get(i).getMetadata());
                 metadata.put("filename", file.getFilename());
                 chunks.add(new Document(id, parts.get(i).getText(), metadata));
             }

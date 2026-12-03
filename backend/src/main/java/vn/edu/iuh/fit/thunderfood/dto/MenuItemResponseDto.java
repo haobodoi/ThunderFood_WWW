@@ -1,9 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
-import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import vn.edu.iuh.fit.thunderfood.enums.ApprovalStatusEnum;
 
 public record MenuItemResponseDto(
         Long id,
@@ -18,6 +17,4 @@ public record MenuItemResponseDto(
         ApprovalStatusEnum approvalStatus,
         String statusReason,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) {
-}
+        LocalDateTime updatedAt) {}

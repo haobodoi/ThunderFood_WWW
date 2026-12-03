@@ -12,7 +12,8 @@ public final class PasswordRules {
     public static final int MAX_LENGTH = 64;
     public static final int MAX_BYTES = 72;
     public static final String LENGTH_MESSAGE = "Mật khẩu phải từ 6 đến 64 ký tự";
-    public static final String MAX_BYTES_MESSAGE = "Mật khẩu quá dài: tối đa 72 byte (mỗi chữ có dấu chiếm 2–3 byte), vui lòng rút ngắn";
+    public static final String MAX_BYTES_MESSAGE =
+            "Mật khẩu quá dài: tối đa 72 byte (mỗi chữ có dấu chiếm 2–3 byte), vui lòng rút ngắn";
 
     private static final int REGISTRATION_MIN_LENGTH = 8;
     private static final Pattern UPPERCASE = Pattern.compile("[A-Z]");
@@ -20,8 +21,7 @@ public final class PasswordRules {
     private static final Pattern DIGIT = Pattern.compile("[0-9]");
     private static final Pattern SPECIAL = Pattern.compile("[\\p{P}\\p{S}]");
 
-    private PasswordRules() {
-    }
+    private PasswordRules() {}
 
     public static String registrationError(String password) {
         if (password == null || password.isEmpty()) return "Vui lòng nhập mật khẩu";

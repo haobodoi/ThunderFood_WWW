@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -40,8 +39,7 @@ public class CartEntity {
     @OrderBy("id ASC")
     private List<CartItemEntity> items = new ArrayList<>();
 
-    protected CartEntity() {
-    }
+    protected CartEntity() {}
 
     public CartEntity(Long customerId, RestaurantEntity restaurant, LocalDateTime now) {
         this.customerId = customerId;

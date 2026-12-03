@@ -1,11 +1,10 @@
 package vn.edu.iuh.fit.thunderfood.repository;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
 
 @Repository
 public class SepayPaymentRepository {
@@ -18,14 +17,27 @@ public class SepayPaymentRepository {
     }
 
     public void register(long orderId, Recipient recipient) {
-        jdbc.update("INSERT INTO sepay_payments(order_id,bank_bin,bank_name,account_number,account_holder) VALUES (?,?,?,?,?)",
-                orderId, recipient.bankBin(), recipient.bankName(), recipient.accountNumber(), recipient.accountHolder());
+        jdbc.update(
+                "INSERT INTO sepay_payments(order_id,bank_bin,bank_name,account_number,account_holder) VALUES (?,?,?,?,?)",
+                orderId,
+                recipient.bankBin(),
+                recipient.bankName(),
+                recipient.accountNumber(),
+                recipient.accountHolder());
     }
 
     public Optional<Recipient> findRecipient(long orderId) {
-        return jdbc.query("SELECT bank_bin,bank_name,account_number,account_holder FROM sepay_payments WHERE order_id=?",
-                (row, i) -> new Recipient(row.getString("bank_bin"), row.getString("bank_name"),
-                        row.getString("account_number"), row.getString("account_holder")), orderId).stream().findFirst();
+        return jdbc
+                .query(
+                        "SELECT bank_bin,bank_name,account_number,account_holder FROM sepay_payments WHERE order_id=?",
+                        (row, i) -> new Recipient(
+                                row.getString("bank_bin"),
+                                row.getString("bank_name"),
+                                row.getString("account_number"),
+                                row.getString("account_holder")),
+                        orderId)
+                .stream()
+                .findFirst();
     }
 
     public boolean recordTransfer(long orderId, long transactionId, String reference, LocalDateTime transferredAt) {

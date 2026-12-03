@@ -38,11 +38,9 @@ public final class ProvinceUtil {
             "Tỉnh Thái Nguyên",
             "Tỉnh Thanh Hóa",
             "Tỉnh Tuyên Quang",
-            "Tỉnh Vĩnh Long"
-    );
+            "Tỉnh Vĩnh Long");
 
-    private ProvinceUtil() {
-    }
+    private ProvinceUtil() {}
 
     public static boolean isValid(String province) {
         return province != null && PROVINCES.contains(province);

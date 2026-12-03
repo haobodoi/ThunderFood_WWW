@@ -1,16 +1,15 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.hibernate.annotations.BatchSize;
 import vn.edu.iuh.fit.thunderfood.enums.OrderPaymentStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.PaymentMethodEnum;
 import vn.edu.iuh.fit.thunderfood.enums.PaymentRecordStatusEnum;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Table(name = "orders")
@@ -97,21 +96,21 @@ public class OrderEntity {
     @BatchSize(size = 20)
     private List<PaymentEntity> payments = new ArrayList<>();
 
-    protected OrderEntity() {
-    }
+    protected OrderEntity() {}
 
-    public OrderEntity(String orderCode,
-                       Long customerId,
-                       RestaurantEntity restaurant,
-                       String recipientName,
-                       String recipientPhone,
-                       String deliveryAddress,
-                       String note,
-                       PaymentMethodEnum paymentMethod,
-                       BigDecimal subtotal,
-                       BigDecimal deliveryFee,
-                       BigDecimal totalAmount,
-                       LocalDateTime now) {
+    public OrderEntity(
+            String orderCode,
+            Long customerId,
+            RestaurantEntity restaurant,
+            String recipientName,
+            String recipientPhone,
+            String deliveryAddress,
+            String note,
+            PaymentMethodEnum paymentMethod,
+            BigDecimal subtotal,
+            BigDecimal deliveryFee,
+            BigDecimal totalAmount,
+            LocalDateTime now) {
         this.orderCode = orderCode;
         this.customerId = customerId;
         this.restaurant = restaurant;
@@ -140,12 +139,8 @@ public class OrderEntity {
         return orderStatus == OrderStatusEnum.REJECTED || orderStatus == OrderStatusEnum.CANCELLED;
     }
 
-    public void addItem(Long itemId,
-                        String itemName,
-                        BigDecimal unitPrice,
-                        Integer quantity,
-                        BigDecimal lineTotal,
-                        String note) {
+    public void addItem(
+            Long itemId, String itemName, BigDecimal unitPrice, Integer quantity, BigDecimal lineTotal, String note) {
         items.add(new OrderItemEntity(this, itemId, itemName, unitPrice, quantity, lineTotal, note));
     }
 
@@ -171,10 +166,11 @@ public class OrderEntity {
         updatedAt = now;
     }
 
-    public void settle(OrderPaymentStatusEnum orderPayment,
-                       PaymentRecordStatusEnum record,
-                       String responseCode,
-                       LocalDateTime now) {
+    public void settle(
+            OrderPaymentStatusEnum orderPayment,
+            PaymentRecordStatusEnum record,
+            String responseCode,
+            LocalDateTime now) {
         paymentStatus = orderPayment;
         updatedAt = now;
         payments.forEach(payment -> payment.record(record, responseCode, now));

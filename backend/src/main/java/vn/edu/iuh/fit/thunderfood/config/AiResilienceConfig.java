@@ -1,14 +1,13 @@
 package vn.edu.iuh.fit.thunderfood.config;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.boot.web.client.RestClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.retry.support.RetryTemplate;
-
-import java.net.http.HttpClient;
-import java.time.Duration;
 
 /**
  * Giới hạn thời gian chờ dịch vụ AI (BUG-014).
@@ -35,7 +34,8 @@ public class AiResilienceConfig {
     @Bean
     public RestClientCustomizer aiTimeoutCustomizer() {
         return builder -> {
-            var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
+            var factory = new JdkClientHttpRequestFactory(
+                    HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
             factory.setReadTimeout(READ_TIMEOUT);
             builder.requestFactory(factory);
         };

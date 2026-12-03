@@ -1,5 +1,10 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -12,8 +17,8 @@ import vn.edu.iuh.fit.thunderfood.entity.OrderEntity;
 import vn.edu.iuh.fit.thunderfood.entity.ReviewModerationLogEntity;
 import vn.edu.iuh.fit.thunderfood.entity.ReviewReplyEntity;
 import vn.edu.iuh.fit.thunderfood.entity.ReviewReportEntity;
-import vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.OrderPaymentStatusEnum;
+import vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.RestaurantStatusEnum;
 import vn.edu.iuh.fit.thunderfood.enums.ReviewReportReasonEnum;
 import vn.edu.iuh.fit.thunderfood.enums.ReviewReportStatusEnum;
@@ -22,17 +27,12 @@ import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.exception.ConcurrentUpdateException;
 import vn.edu.iuh.fit.thunderfood.exception.ResourceNotFoundException;
 import vn.edu.iuh.fit.thunderfood.repository.CustomerReviewRepository;
+import vn.edu.iuh.fit.thunderfood.repository.MenuItemRepository;
 import vn.edu.iuh.fit.thunderfood.repository.OrderRepository;
 import vn.edu.iuh.fit.thunderfood.repository.RestaurantRepository;
 import vn.edu.iuh.fit.thunderfood.repository.ReviewModerationLogRepository;
 import vn.edu.iuh.fit.thunderfood.repository.ReviewReplyRepository;
 import vn.edu.iuh.fit.thunderfood.repository.ReviewReportRepository;
-import vn.edu.iuh.fit.thunderfood.repository.MenuItemRepository;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Set;
-import static vn.edu.iuh.fit.thunderfood.service.CustomerRules.*;
 
 @Service
 @Transactional
@@ -44,6 +44,7 @@ public class CustomerReviewService {
     private static final String DAILY_LIMIT_REASON = "Bạn đã đạt giới hạn 10 đánh giá trong 24 giờ";
     /** Dùng mã đánh giá làm tiêu chí phụ khi nhiều dòng trùng thời điểm. */
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+
     private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
 
     private final CustomerReviewRepository reviews;
@@ -56,7 +57,16 @@ public class CustomerReviewService {
     private final AdminAuditService audit;
     private final MenuItemRepository menuItems;
 
-    public CustomerReviewService(CustomerReviewRepository reviews, ReviewReplyRepository replies, ReviewReportRepository reports, ReviewModerationLogRepository logs, OrderRepository orders, RestaurantRepository restaurants, CustomerRules rules, AdminAuditService audit, MenuItemRepository menuItems) {
+    public CustomerReviewService(
+            CustomerReviewRepository reviews,
+            ReviewReplyRepository replies,
+            ReviewReportRepository reports,
+            ReviewModerationLogRepository logs,
+            OrderRepository orders,
+            RestaurantRepository restaurants,
+            CustomerRules rules,
+            AdminAuditService audit,
+            MenuItemRepository menuItems) {
         this.reviews = reviews;
         this.replies = replies;
         this.reports = reports;
@@ -78,7 +88,8 @@ public class CustomerReviewService {
     }
 
     private void publicRestaurant(long id) {
-        restaurants.findByIdAndStatusIn(id, Set.of(RestaurantStatusEnum.APPROVED))
+        restaurants
+                .findByIdAndStatusIn(id, Set.of(RestaurantStatusEnum.APPROVED))
                 .orElseThrow(CustomerReviewService::missing);
     }
 
@@ -97,19 +108,25 @@ public class CustomerReviewService {
             throw new BusinessException("Chỉ được sửa đánh giá trong 7 ngày sau khi gửi");
     }
 
-    private void page(int page) { if (page < 0 || page > 10000) throw new BusinessException("Trang không hợp lệ"); }
+    private void page(int page) {
+        if (page < 0 || page > 10000) throw new BusinessException("Trang không hợp lệ");
+    }
 
     private static <E extends Enum<E>> E parse(Class<E> type, String value) {
-        for (E constant : type.getEnumConstants())
-            if (constant.name().equals(value)) return constant;
+        for (E constant : type.getEnumConstants()) if (constant.name().equals(value)) return constant;
         return null;
     }
 
     @Transactional(readOnly = true)
-    public PublicReviewPage list(long restaurant, int page, Integer stars, boolean photos, String sort, Long itemId, Long viewer) {
-        publicRestaurant(restaurant); page(page);
-        if (itemId != null && !menuItems.findRestaurantIdById(itemId).filter(id -> id == restaurant).isPresent())
-            throw new BusinessException("Món ăn không thuộc nhà hàng này");
+    public PublicReviewPage list(
+            long restaurant, int page, Integer stars, boolean photos, String sort, Long itemId, Long viewer) {
+        publicRestaurant(restaurant);
+        page(page);
+        if (itemId != null
+                && !menuItems
+                        .findRestaurantIdById(itemId)
+                        .filter(id -> id == restaurant)
+                        .isPresent()) throw new BusinessException("Món ăn không thuộc nhà hàng này");
         if (stars != null && (stars < 1 || stars > 5)) throw new BusinessException("Số sao không hợp lệ");
         Sort order = switch (sort) {
             case "highest" -> Sort.by(Sort.Order.desc("rating")).and(NEWEST_FIRST);
@@ -121,9 +138,12 @@ public class CustomerReviewService {
         var rows = reviews.findPublic(restaurant, stars, photos, itemId, PageRequest.of(page, PAGE_SIZE, order));
         var storedSummary = reviews.findFilteredRatingSummary(restaurant, itemId);
         var summary = storedSummary == null || storedSummary.getReviewCount() == null
-                ? RatingSummary.empty() : RatingSummary.from(storedSummary);
+                ? RatingSummary.empty()
+                : RatingSummary.from(storedSummary);
         return new PublicReviewPage(
-                rows.getContent().stream().map(review -> PublicReview.from(review, viewer)).toList(),
+                rows.getContent().stream()
+                        .map(review -> PublicReview.from(review, viewer))
+                        .toList(),
                 rows.getTotalElements(),
                 page,
                 summary);
@@ -135,13 +155,11 @@ public class CustomerReviewService {
         publicRestaurant(restaurant);
         var now = rules.now();
         if (atDailyReviewLimit(customer, now)) return new Eligibility(List.of(), DAILY_LIMIT_REASON);
-        var rows = orders.findReviewable(customer, restaurant, now.minusDays(REVIEW_WINDOW_DAYS), now)
-                .stream()
+        var rows = orders.findReviewable(customer, restaurant, now.minusDays(REVIEW_WINDOW_DAYS), now).stream()
                 .map(EligibleOrder::from)
                 .toList();
-        return new Eligibility(rows, rows.isEmpty()
-                ? "Bạn cần đơn đã hoàn tất trong 30 ngày và chưa đánh giá để viết đánh giá."
-                : "");
+        return new Eligibility(
+                rows, rows.isEmpty() ? "Bạn cần đơn đã hoàn tất trong 30 ngày và chưa đánh giá để viết đánh giá." : "");
     }
 
     @Transactional(readOnly = true)
@@ -162,7 +180,8 @@ public class CustomerReviewService {
 
     private ManagedReview findOwnReview(long customer, long orderId) {
         return reviews.findByOrderIdAndCustomerId(orderId, customer)
-                .map(review -> ManagedReview.from(review, review.getDeletedAt() == null && withinEditWindow(review.getCreatedAt())))
+                .map(review -> ManagedReview.from(
+                        review, review.getDeletedAt() == null && withinEditWindow(review.getCreatedAt())))
                 .orElse(null);
     }
 
@@ -171,11 +190,11 @@ public class CustomerReviewService {
         var order = orders.findWithLockByIdAndCustomerId(request.orderId(), customer)
                 .orElseThrow(CustomerReviewService::missing);
         var now = rules.now();
-        if (reviews.existsByOrderId(request.orderId()))
-            throw new BusinessException("Đơn này đã được đánh giá");
+        if (reviews.existsByOrderId(request.orderId())) throw new BusinessException("Đơn này đã được đánh giá");
         var reason = reviewBlockReason(order, customer, now);
         if (!reason.isEmpty()) throw new BusinessException(reason);
-        var review = reviews.save(new CustomerReviewEntity(request.orderId(),
+        var review = reviews.save(new CustomerReviewEntity(
+                request.orderId(),
                 customer,
                 order.getRestaurant(),
                 request.rating(),
@@ -185,7 +204,8 @@ public class CustomerReviewService {
     }
 
     private String reviewBlockReason(OrderEntity order, long customer, LocalDateTime now) {
-        if (order.getOrderStatus() != OrderStatusEnum.COMPLETED || order.getPaymentStatus() != OrderPaymentStatusEnum.PAID)
+        if (order.getOrderStatus() != OrderStatusEnum.COMPLETED
+                || order.getPaymentStatus() != OrderPaymentStatusEnum.PAID)
             return "Chỉ đơn đã hoàn tất và thanh toán mới có thể gửi đánh giá";
         var completed = order.getCompletedAt();
         if (completed == null || completed.isAfter(now) || completed.isBefore(now.minusDays(REVIEW_WINDOW_DAYS)))
@@ -217,7 +237,9 @@ public class CustomerReviewService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ManagedReview> own(long actor, String role, int page) { return own(actor, role, page, "ALL"); }
+    public PageResponse<ManagedReview> own(long actor, String role, int page) {
+        return own(actor, role, page, "ALL");
+    }
 
     @Transactional(readOnly = true)
     public PageResponse<ManagedReview> own(long actor, String role, int page, String replyStatus) {
@@ -228,8 +250,8 @@ public class CustomerReviewService {
         var rows = customer
                 ? reviews.findByCustomerIdAndDeletedAtIsNull(actor, pageable)
                 : reviews.findPartnerReviews(actor, parseReplyStatus(replyStatus), pageable);
-        return PageResponse.from(rows,
-                review -> ManagedReview.from(review, customer && withinEditWindow(review.getCreatedAt())));
+        return PageResponse.from(
+                rows, review -> ManagedReview.from(review, customer && withinEditWindow(review.getCreatedAt())));
     }
 
     private static String parseReplyStatus(String value) {
@@ -265,8 +287,9 @@ public class CustomerReviewService {
         var row = locked(id);
         if (row.getDeletedAt() != null || row.getStatus() != ReviewStatusEnum.PUBLISHED || row.getCustomerId() == actor)
             throw new BusinessException("Không thể báo cáo đánh giá này");
-        if (reports.countByReporterIdAndCreatedAtGreaterThanEqual(actor, rules.now().minusDays(1)) >= 10)
-            throw new BusinessException("Tối đa 10 báo cáo trong 24 giờ");
+        if (reports.countByReporterIdAndCreatedAtGreaterThanEqual(
+                        actor, rules.now().minusDays(1))
+                >= 10) throw new BusinessException("Tối đa 10 báo cáo trong 24 giờ");
         // Báo cáo trùng do uq_review_reporter chặn: DataIntegrityViolationException thành 409 ở GlobalExceptionHandler.
         reports.save(new ReviewReportEntity(row, actor, reasonCode, text(request.reason(), 5, 500)));
     }
@@ -285,31 +308,24 @@ public class CustomerReviewService {
         var target = parse(ReviewStatusEnum.class, request.status());
         if (target == null || target == row.getStatus())
             throw new BusinessException("Trạng thái không thay đổi hoặc không hợp lệ");
-        if (row.getDeletedAt() != null)
-            throw new BusinessException("Không thể khôi phục đánh giá khách đã xóa");
+        if (row.getDeletedAt() != null) throw new BusinessException("Không thể khôi phục đánh giá khách đã xóa");
         var now = rules.now();
-        logs.save(new ReviewModerationLogEntity(row,
-                admin,
-                row.getStatus(),
-                target,
-                text(request.reason(), 5, 500),
-                now));
+        logs.save(new ReviewModerationLogEntity(
+                row, admin, row.getStatus(), target, text(request.reason(), 5, 500), now));
         row.moderate(target, now);
-        audit.record(admin,"REVIEW_MODERATE","review:"+id,target+"; "+text(request.reason(),5,500));
+        audit.record(admin, "REVIEW_MODERATE", "review:" + id, target + "; " + text(request.reason(), 5, 500));
     }
 
     public void resolve(long admin, long id, ResolveReport request) {
         rules.actor(admin, ADMIN_ROLE, true);
-        var row = reports.findWithLockById(id)
-                .orElseThrow(CustomerReviewService::missing);
+        var row = reports.findWithLockById(id).orElseThrow(CustomerReviewService::missing);
         var target = parse(ReviewReportStatusEnum.class, request.status());
-        boolean closing = target == ReviewReportStatusEnum.RESOLVED
-                || target == ReviewReportStatusEnum.REJECTED;
-        boolean open = row.getStatus() == ReviewReportStatusEnum.OPEN
-                || row.getStatus() == ReviewReportStatusEnum.PROCESSING;
-        if (!closing || !open)
-            throw new BusinessException("Báo cáo đã xử lý hoặc trạng thái không hợp lệ");
+        boolean closing = target == ReviewReportStatusEnum.RESOLVED || target == ReviewReportStatusEnum.REJECTED;
+        boolean open =
+                row.getStatus() == ReviewReportStatusEnum.OPEN || row.getStatus() == ReviewReportStatusEnum.PROCESSING;
+        if (!closing || !open) throw new BusinessException("Báo cáo đã xử lý hoặc trạng thái không hợp lệ");
         row.resolve(target, admin, text(request.note(), 1, 500), rules.now());
-        audit.record(admin,"REVIEW_REPORT_RESOLVE","review-report:"+id,target+"; "+text(request.note(),1,500));
+        audit.record(
+                admin, "REVIEW_REPORT_RESOLVE", "review-report:" + id, target + "; " + text(request.note(), 1, 500));
     }
 }

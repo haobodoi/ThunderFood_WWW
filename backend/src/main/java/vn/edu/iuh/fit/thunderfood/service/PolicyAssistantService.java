@@ -1,5 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -8,10 +11,6 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * RAG: truy xuất đoạn chính sách liên quan rồi đưa vào prompt, model chỉ trả lời dựa trên đoạn đó.
@@ -38,11 +37,14 @@ public class PolicyAssistantService {
     private final int topK;
     private final double threshold;
 
-    public PolicyAssistantService(ChatClient.Builder builder, VectorStore vectorStore, PolicyLibrary library,
-                                  @Value("${app.ai.rag.enabled:false}") boolean ragEnabled,
-                                  @Value("${spring.ai.anthropic.api-key:}") String apiKey,
-                                  @Value("${app.ai.rag.top-k:4}") int topK,
-                                  @Value("${app.ai.rag.similarity-threshold:0.5}") double threshold) {
+    public PolicyAssistantService(
+            ChatClient.Builder builder,
+            VectorStore vectorStore,
+            PolicyLibrary library,
+            @Value("${app.ai.rag.enabled:false}") boolean ragEnabled,
+            @Value("${spring.ai.anthropic.api-key:}") String apiKey,
+            @Value("${app.ai.rag.top-k:4}") int topK,
+            @Value("${app.ai.rag.similarity-threshold:0.5}") double threshold) {
         this.chatClient = builder.build();
         this.vectorStore = vectorStore;
         this.library = library;
@@ -55,12 +57,19 @@ public class PolicyAssistantService {
     public PolicyAnswer ask(String question) {
         List<Context> context = retrieve(question);
         if (context.isEmpty()) return new PolicyAnswer(NO_CONTEXT, List.of());
-        List<String> sources = context.stream().map(Context::source).filter(Objects::nonNull).distinct().toList();
+        List<String> sources = context.stream()
+                .map(Context::source)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
 
         if (aiConfigured) {
             try {
-                String text = context.stream().map(c -> "[" + c.source() + "]\n" + c.text()).collect(Collectors.joining("\n\n"));
-                String answer = chatClient.prompt()
+                String text = context.stream()
+                        .map(c -> "[" + c.source() + "]\n" + c.text())
+                        .collect(Collectors.joining("\n\n"));
+                String answer = chatClient
+                        .prompt()
                         .system(SYSTEM)
                         .user("Ngữ cảnh:\n" + text + "\n\nCâu hỏi: " + question)
                         .call()
@@ -73,7 +82,9 @@ public class PolicyAssistantService {
         // Không gọi được AI: trích các mục chính sách khớp nhất từ kho cục bộ.
         var sections = library.search(question, 2);
         if (sections.isEmpty()) return new PolicyAnswer(NO_CONTEXT, List.of());
-        return new PolicyAnswer("Theo chính sách của ThunderFood:\n\n" + PolicyLibrary.quote(sections) + "\n\n" + AssistantFallback.NOTICE,
+        return new PolicyAnswer(
+                "Theo chính sách của ThunderFood:\n\n" + PolicyLibrary.quote(sections) + "\n\n"
+                        + AssistantFallback.NOTICE,
                 sections.stream().map(PolicyLibrary.Section::source).distinct().toList());
     }
 
@@ -83,13 +94,21 @@ public class PolicyAssistantService {
         if (ragEnabled) {
             try {
                 List<Document> docs = vectorStore.similaritySearch(SearchRequest.builder()
-                        .query(question).topK(topK).similarityThreshold(threshold).build());
-                if (!docs.isEmpty()) return docs.stream().map(d -> new Context(ShoppingAssistantService.sourceOf(d), d.getText())).toList();
+                        .query(question)
+                        .topK(topK)
+                        .similarityThreshold(threshold)
+                        .build());
+                if (!docs.isEmpty())
+                    return docs.stream()
+                            .map(d -> new Context(ShoppingAssistantService.sourceOf(d), d.getText()))
+                            .toList();
             } catch (RuntimeException e) {
                 log.warn("Không truy xuất được vector store chính sách, dùng kho chính sách cục bộ", e);
             }
         }
-        return library.search(question, 3).stream().map(s -> new Context(s.source(), s.title() + "\n" + s.body())).toList();
+        return library.search(question, 3).stream()
+                .map(s -> new Context(s.source(), s.title() + "\n" + s.body()))
+                .toList();
     }
 
     public record PolicyAnswer(String answer, List<String> sources) {}

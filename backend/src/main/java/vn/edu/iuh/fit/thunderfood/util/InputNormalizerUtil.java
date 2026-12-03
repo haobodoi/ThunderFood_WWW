@@ -5,8 +5,7 @@ import java.util.Locale;
 
 public final class InputNormalizerUtil {
 
-    private InputNormalizerUtil() {
-    }
+    private InputNormalizerUtil() {}
 
     public static boolean isBlank(String value) {
         return value == null || value.isBlank();

@@ -1,13 +1,12 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
+import java.util.Collection;
+import java.util.List;
 import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import vn.edu.iuh.fit.thunderfood.entity.UserEntity;
-
-import java.util.Collection;
-import java.util.List;
 
 public class UserDetailsDto implements UserDetails, CredentialsContainer {
 

@@ -1,7 +1,6 @@
 package vn.edu.iuh.fit.thunderfood.config;
 
 import jakarta.servlet.http.HttpSession;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,8 +14,7 @@ import java.util.Base64;
 public final class SessionPasswordStamp {
     public static final String ATTRIBUTE = SessionPasswordStamp.class.getName();
 
-    private SessionPasswordStamp() {
-    }
+    private SessionPasswordStamp() {}
 
     public static String of(String passwordHash) {
         try {

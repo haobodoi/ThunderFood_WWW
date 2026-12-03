@@ -1,14 +1,13 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
-import vn.edu.iuh.fit.thunderfood.dto.OpeningHourDto;
-import vn.edu.iuh.fit.thunderfood.enums.BusinessTypeEnum;
-import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import vn.edu.iuh.fit.thunderfood.dto.OpeningHourDto;
+import vn.edu.iuh.fit.thunderfood.enums.BusinessTypeEnum;
+import vn.edu.iuh.fit.thunderfood.util.InputNormalizerUtil;
 
 /**
  * Quy tắc nghiệp vụ dùng chung cho cả đăng ký quán mới và đề nghị cập nhật hồ sơ quán.
@@ -19,18 +18,15 @@ public final class RestaurantProfileRules {
     public static final String TAX_CODE_REGEX = "^\\d{10}(-\\d{3})?$";
     private static final String[] DAY_NAMES = {"", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"};
 
-    private RestaurantProfileRules() {
-    }
+    private RestaurantProfileRules() {}
 
     /**
      * Đối chiếu tên chủ tài khoản ngân hàng sau chuẩn hóa:
      * - INDIVIDUAL: phải trùng tên người đại diện.
      * - HOUSEHOLD / COMPANY: phải trùng tên người đại diện hoặc tên hộ kinh doanh/doanh nghiệp.
      */
-    public static String validateBankAccountHolder(BusinessTypeEnum businessType,
-                                                   String repFullName,
-                                                   String businessName,
-                                                   String bankAccountHolder) {
+    public static String validateBankAccountHolder(
+            BusinessTypeEnum businessType, String repFullName, String businessName, String bankAccountHolder) {
         String holder = InputNormalizerUtil.foldName(bankAccountHolder);
         if (holder.isEmpty()) {
             return "Vui lòng nhập tên chủ tài khoản";

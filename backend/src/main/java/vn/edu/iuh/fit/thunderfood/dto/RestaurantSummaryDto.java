@@ -1,9 +1,8 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
+import java.time.LocalDateTime;
 import vn.edu.iuh.fit.thunderfood.entity.RestaurantEntity;
 import vn.edu.iuh.fit.thunderfood.entity.UserEntity;
-
-import java.time.LocalDateTime;
 
 public record RestaurantSummaryDto(
         Long id,
@@ -18,8 +17,7 @@ public record RestaurantSummaryDto(
         LocalDateTime reviewedAt,
         LocalDateTime updatedAt,
         String ownerName,
-        String ownerEmail
-) {
+        String ownerEmail) {
     public static RestaurantSummaryDto from(RestaurantEntity r) {
         UserEntity owner = r.getOwner();
         return new RestaurantSummaryDto(
@@ -35,7 +33,6 @@ public record RestaurantSummaryDto(
                 r.getReviewedAt(),
                 r.getUpdatedAt(),
                 owner == null ? null : owner.getFullName(),
-                owner == null ? null : owner.getEmail()
-        );
+                owner == null ? null : owner.getEmail());
     }
 }

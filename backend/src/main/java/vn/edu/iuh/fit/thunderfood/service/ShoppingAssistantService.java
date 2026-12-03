@@ -1,5 +1,9 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -14,11 +18,6 @@ import vn.edu.iuh.fit.thunderfood.exception.BusinessException;
 import vn.edu.iuh.fit.thunderfood.service.AssistantTools.Collected;
 import vn.edu.iuh.fit.thunderfood.service.AssistantTools.DishCard;
 import vn.edu.iuh.fit.thunderfood.service.AssistantTools.RestaurantCard;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Trợ lý mua sắm: system prompt + chat memory (nhớ "món đầu tiên" khách vừa xem) + tool calling (tìm quán, món, giỏ)
@@ -64,14 +63,18 @@ public class ShoppingAssistantService {
     private final int topK;
     private final double threshold;
 
-    public ShoppingAssistantService(ChatClient.Builder builder, ChatMemory chatMemory, VectorStore vectorStore, AssistantTools tools,
-                                    PolicyLibrary library, AssistantFallback fallback,
-                                    @Value("${app.ai.rag.enabled:false}") boolean ragEnabled,
-                                    @Value("${spring.ai.anthropic.api-key:}") String apiKey,
-                                    @Value("${app.ai.rag.top-k:4}") int topK,
-                                    @Value("${app.ai.assistant.policy-threshold:0.6}") double threshold) {
-        this.chatClient = builder
-                .defaultTools(tools)
+    public ShoppingAssistantService(
+            ChatClient.Builder builder,
+            ChatMemory chatMemory,
+            VectorStore vectorStore,
+            AssistantTools tools,
+            PolicyLibrary library,
+            AssistantFallback fallback,
+            @Value("${app.ai.rag.enabled:false}") boolean ragEnabled,
+            @Value("${spring.ai.anthropic.api-key:}") String apiKey,
+            @Value("${app.ai.rag.top-k:4}") int topK,
+            @Value("${app.ai.assistant.policy-threshold:0.6}") double threshold) {
+        this.chatClient = builder.defaultTools(tools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
         this.chatMemory = chatMemory;
@@ -92,15 +95,21 @@ public class ShoppingAssistantService {
     public AssistantReply chat(long customerId, String message) {
         if (!aiConfigured) return fallbackReply(customerId, message);
         List<Policy> policies = relatedPolicies(message);
-        String system = policies.isEmpty() ? SYSTEM : SYSTEM + "\nChính sách liên quan (chỉ dùng khi câu hỏi liên quan tới chính sách):\n"
-                + policies.stream().map(p -> "[" + p.source() + "]\n" + p.text()).collect(Collectors.joining("\n\n"));
+        String system = policies.isEmpty()
+                ? SYSTEM
+                : SYSTEM + "\nChính sách liên quan (chỉ dùng khi câu hỏi liên quan tới chính sách):\n"
+                        + policies.stream()
+                                .map(p -> "[" + p.source() + "]\n" + p.text())
+                                .collect(Collectors.joining("\n\n"));
         var collected = new Collected();
         String answer;
         try {
-            answer = chatClient.prompt()
+            answer = chatClient
+                    .prompt()
                     .system(system)
                     .user(message)
-                    .toolContext(Map.<String, Object>of(AssistantTools.CUSTOMER_ID, customerId, AssistantTools.COLLECTED, collected))
+                    .toolContext(Map.<String, Object>of(
+                            AssistantTools.CUSTOMER_ID, customerId, AssistantTools.COLLECTED, collected))
                     .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(customerId)))
                     .call()
                     .content();
@@ -110,9 +119,15 @@ public class ShoppingAssistantService {
         }
         if (answer == null || answer.isBlank()) return fallbackReply(customerId, message);
         // Chỉ ghi nguồn chính sách khi câu trả lời không dựa vào công cụ (câu hỏi thuần về chính sách).
-        List<String> sources = collected.toolUsed() ? List.of()
-                : policies.stream().map(Policy::source).filter(Objects::nonNull).distinct().toList();
-        return new AssistantReply(answer, sources, collected.cartChanged(), collected.restaurants(), collected.dishes());
+        List<String> sources = collected.toolUsed()
+                ? List.of()
+                : policies.stream()
+                        .map(Policy::source)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+        return new AssistantReply(
+                answer, sources, collected.cartChanged(), collected.restaurants(), collected.dishes());
     }
 
     private AssistantReply fallbackReply(long customerId, String message) {
@@ -135,13 +150,20 @@ public class ShoppingAssistantService {
         if (ragEnabled) {
             try {
                 List<Document> docs = vectorStore.similaritySearch(SearchRequest.builder()
-                        .query(message).topK(topK).similarityThreshold(threshold).build());
-                return docs.stream().map(d -> new Policy(sourceOf(d), d.getText())).toList();
+                        .query(message)
+                        .topK(topK)
+                        .similarityThreshold(threshold)
+                        .build());
+                return docs.stream()
+                        .map(d -> new Policy(sourceOf(d), d.getText()))
+                        .toList();
             } catch (RuntimeException e) {
                 log.warn("Không truy xuất được chính sách cho trợ lý, dùng kho chính sách cục bộ", e);
             }
         }
-        return library.search(message, 2).stream().map(s -> new Policy(s.source(), s.title() + "\n" + s.body())).toList();
+        return library.search(message, 2).stream()
+                .map(s -> new Policy(s.source(), s.title() + "\n" + s.body()))
+                .toList();
     }
 
     /** Tên file chính sách: "filename" do bộ nạp đặt, hoặc "source" do TextReader đặt cho dữ liệu nạp trước đó. */
@@ -151,8 +173,14 @@ public class ShoppingAssistantService {
         return name == null ? null : name.toString();
     }
 
-    private static String conversationId(long customerId) { return "customer-" + customerId; }
+    private static String conversationId(long customerId) {
+        return "customer-" + customerId;
+    }
 
-    public record AssistantReply(String answer, List<String> sources, boolean cartUpdated,
-                                 List<RestaurantCard> restaurants, List<DishCard> dishes) {}
+    public record AssistantReply(
+            String answer,
+            List<String> sources,
+            boolean cartUpdated,
+            List<RestaurantCard> restaurants,
+            List<DishCard> dishes) {}
 }

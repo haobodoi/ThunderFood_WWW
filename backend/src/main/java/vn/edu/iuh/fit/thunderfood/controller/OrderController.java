@@ -2,6 +2,8 @@ package vn.edu.iuh.fit.thunderfood.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -13,9 +15,6 @@ import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum;
 import vn.edu.iuh.fit.thunderfood.service.CheckoutService;
 import vn.edu.iuh.fit.thunderfood.service.OrderService;
-
-import java.util.Optional;
-import java.util.UUID;
 
 @RestController
 public class OrderController {
@@ -29,22 +28,23 @@ public class OrderController {
     }
 
     @GetMapping("/api/customer/orders/events")
-    public ResponseEntity<SseEmitter> customerEvents(@AuthenticationPrincipal UserDetailsDto user,
-                                     HttpServletResponse response) {
+    public ResponseEntity<SseEmitter> customerEvents(
+            @AuthenticationPrincipal UserDetailsDto user, HttpServletResponse response) {
         noProxyBuffering(response);
         return eventResponse(service.customerStream(user.getId()));
     }
 
     @GetMapping("/api/partner/orders/events")
-    public ResponseEntity<SseEmitter> partnerEvents(@AuthenticationPrincipal UserDetailsDto user,
-                                    HttpServletResponse response) {
+    public ResponseEntity<SseEmitter> partnerEvents(
+            @AuthenticationPrincipal UserDetailsDto user, HttpServletResponse response) {
         noProxyBuffering(response);
         return eventResponse(service.partnerStream(user.getId()));
     }
 
     private static ResponseEntity<SseEmitter> eventResponse(Optional<SseEmitter> stream) {
         return stream.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build());
+                .orElseGet(() ->
+                        ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build());
     }
 
     /** Nginx giữ phản hồi trong bộ đệm nếu không có header này, sự kiện sẽ đến trễ. */
@@ -53,23 +53,24 @@ public class OrderController {
     }
 
     @GetMapping("/api/customer/orders/checkout")
-    public CheckoutPreview preview(@AuthenticationPrincipal UserDetailsDto user,
-                                   @RequestParam long cartId) {
+    public CheckoutPreview preview(@AuthenticationPrincipal UserDetailsDto user, @RequestParam long cartId) {
         return checkout.preview(user.getId(), cartId);
     }
 
     @PostMapping("/api/customer/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public CustomerOrder checkout(@AuthenticationPrincipal UserDetailsDto user,
-                                  @RequestHeader(value = "Idempotency-Key", required = false) UUID requestId,
-                                  @Valid @RequestBody Checkout request) {
+    public CustomerOrder checkout(
+            @AuthenticationPrincipal UserDetailsDto user,
+            @RequestHeader(value = "Idempotency-Key", required = false) UUID requestId,
+            @Valid @RequestBody Checkout request) {
         return checkout.checkout(user.getId(), requestId, request);
     }
 
     @GetMapping("/api/customer/orders")
-    public PageResponse<OrderSummary> mine(@AuthenticationPrincipal UserDetailsDto user,
-                                           @RequestParam(defaultValue = "ALL") String group,
-                                           @RequestParam(defaultValue = "0") int page) {
+    public PageResponse<OrderSummary> mine(
+            @AuthenticationPrincipal UserDetailsDto user,
+            @RequestParam(defaultValue = "ALL") String group,
+            @RequestParam(defaultValue = "0") int page) {
         return service.mine(user.getId(), group, page);
     }
 
@@ -79,24 +80,27 @@ public class OrderController {
     }
 
     @PostMapping("/api/customer/orders/{id}/cancel")
-    public CustomerOrder cancel(@AuthenticationPrincipal UserDetailsDto user,
-                                @PathVariable long id,
-                                @Valid @RequestBody OrderReason request) {
+    public CustomerOrder cancel(
+            @AuthenticationPrincipal UserDetailsDto user,
+            @PathVariable long id,
+            @Valid @RequestBody OrderReason request) {
         return service.cancel(user.getId(), id, request);
     }
 
     @GetMapping("/api/partner/orders")
-    public PageResponse<PartnerOrder> partnerOrders(@AuthenticationPrincipal UserDetailsDto user,
-                                                    @RequestParam(required = false) OrderStatusEnum status,
-                                                    @RequestParam(defaultValue = "false") boolean refunds,
-                                                    @RequestParam(defaultValue = "0") int page) {
+    public PageResponse<PartnerOrder> partnerOrders(
+            @AuthenticationPrincipal UserDetailsDto user,
+            @RequestParam(required = false) OrderStatusEnum status,
+            @RequestParam(defaultValue = "false") boolean refunds,
+            @RequestParam(defaultValue = "0") int page) {
         return service.partnerOrders(user.getId(), status, refunds, page);
     }
 
     @PatchMapping("/api/partner/orders/{id}/status")
-    public void updateStatus(@AuthenticationPrincipal UserDetailsDto user,
-                             @PathVariable long id,
-                             @Valid @RequestBody OrderStatus request) {
+    public void updateStatus(
+            @AuthenticationPrincipal UserDetailsDto user,
+            @PathVariable long id,
+            @Valid @RequestBody OrderStatus request) {
         service.updateStatus(user.getId(), id, request);
     }
 

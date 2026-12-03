@@ -3,6 +3,7 @@ package vn.edu.iuh.fit.thunderfood.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,8 +19,6 @@ import vn.edu.iuh.fit.thunderfood.dto.RegisterRequestDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserDetailsDto;
 import vn.edu.iuh.fit.thunderfood.dto.UserResponseDto;
 import vn.edu.iuh.fit.thunderfood.service.AuthService;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -41,7 +40,8 @@ public class AuthController {
         if (principal == null) {
             return AuthStatusDto.guest();
         }
-        return authService.findActiveUser(principal.getId())
+        return authService
+                .findActiveUser(principal.getId())
                 .map(AuthStatusDto::of)
                 .orElseGet(() -> {
                     HttpSession session = request.getSession(false);

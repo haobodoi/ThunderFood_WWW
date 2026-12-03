@@ -1,12 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.BatchSize;
-import vn.edu.iuh.fit.thunderfood.enums.ReviewStatusEnum;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.BatchSize;
+import vn.edu.iuh.fit.thunderfood.enums.ReviewStatusEnum;
 
 /**
  * Bảng customer_reviews. order_id, customer_id, restaurant_id không đổi sau khi tạo;
@@ -76,15 +75,15 @@ public class CustomerReviewEntity {
     @BatchSize(size = 20)
     private List<ReviewModerationLogEntity> moderationLogs = new ArrayList<>();
 
-    protected CustomerReviewEntity() {
-    }
+    protected CustomerReviewEntity() {}
 
-    public CustomerReviewEntity(Long orderId,
-                                Long customerId,
-                                RestaurantEntity restaurant,
-                                Integer rating,
-                                String content,
-                                LocalDateTime now) {
+    public CustomerReviewEntity(
+            Long orderId,
+            Long customerId,
+            RestaurantEntity restaurant,
+            Integer rating,
+            String content,
+            LocalDateTime now) {
         this.orderId = orderId;
         this.customerId = customerId;
         this.restaurant = restaurant;

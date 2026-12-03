@@ -29,16 +29,18 @@ public class FileController {
     }
 
     @PostMapping(value = "/api/partner/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public UploadResultDto upload(@AuthenticationPrincipal UserDetailsDto principal,
-                                  @RequestParam UploadKindEnum kind,
-                                  @RequestPart("file") MultipartFile file) {
+    public UploadResultDto upload(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @RequestParam UploadKindEnum kind,
+            @RequestPart("file") MultipartFile file) {
         return new UploadResultDto(fileStorageService.store(principal.getId(), kind, file));
     }
 
     @GetMapping("/api/files/private/{ownerId}/{fileName:.+}")
-    public ResponseEntity<Resource> privateFile(@AuthenticationPrincipal UserDetailsDto principal,
-                                                @PathVariable Long ownerId,
-                                                @PathVariable String fileName) {
+    public ResponseEntity<Resource> privateFile(
+            @AuthenticationPrincipal UserDetailsDto principal,
+            @PathVariable Long ownerId,
+            @PathVariable String fileName) {
         boolean admin = RoleCodeEnum.ADMIN.name().equals(principal.getRoleCode());
         if (!admin && !principal.getId().equals(ownerId)) {
             throw new ResourceNotFoundException("Không tìm thấy ảnh");

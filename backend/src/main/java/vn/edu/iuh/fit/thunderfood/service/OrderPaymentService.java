@@ -1,5 +1,12 @@
 package vn.edu.iuh.fit.thunderfood.service;
 
+import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.CONFIRMED;
+import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.PENDING;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -21,14 +28,6 @@ import vn.edu.iuh.fit.thunderfood.repository.SepayPaymentRepository.Recipient;
 import vn.edu.iuh.fit.thunderfood.util.OrderCodeUtil;
 import vn.edu.iuh.fit.thunderfood.util.VietQrUtil;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.Optional;
-
-import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.CONFIRMED;
-import static vn.edu.iuh.fit.thunderfood.enums.OrderStatusEnum.PENDING;
-
 @Service
 public class OrderPaymentService {
     private static final Logger log = LoggerFactory.getLogger(OrderPaymentService.class);
@@ -41,8 +40,12 @@ public class OrderPaymentService {
     private final SepayConfiguration sepay;
     private final SepayPaymentRepository sepayPayments;
 
-    public OrderPaymentService(OrderRepository orders, CustomerRules rules, ApplicationEventPublisher publisher,
-                               SepayConfiguration sepay, SepayPaymentRepository sepayPayments) {
+    public OrderPaymentService(
+            OrderRepository orders,
+            CustomerRules rules,
+            ApplicationEventPublisher publisher,
+            SepayConfiguration sepay,
+            SepayPaymentRepository sepayPayments) {
         this.orders = orders;
         this.rules = rules;
         this.publisher = publisher;
@@ -77,7 +80,9 @@ public class OrderPaymentService {
         if (code.isEmpty()) return;
         var order = orders.findWithLockByOrderCode(code.get()).orElse(null);
         if (order == null || !order.hasPaymentProvider(SEPAY)) return;
-        sepayPayments.findRecipient(order.getId()).ifPresent(recipient -> reconcileSepay(order, recipient, transfer, SEPAY));
+        sepayPayments
+                .findRecipient(order.getId())
+                .ifPresent(recipient -> reconcileSepay(order, recipient, transfer, SEPAY));
     }
 
     @Transactional
@@ -95,8 +100,17 @@ public class OrderPaymentService {
 
         var recipient = sepayPayments.findRecipient(order.getId()).orElseThrow(OrderPaymentService::notFound);
         // Negative IDs keep simulated receipts separate from bank transaction IDs.
-        var transfer = new SepayTransfer(-order.getId(), recipient.bankName(), rules.now(), recipient.accountNumber(), null,
-                code, null, "in", order.getTotalAmount(), "MOCK-" + orderCode);
+        var transfer = new SepayTransfer(
+                -order.getId(),
+                recipient.bankName(),
+                rules.now(),
+                recipient.accountNumber(),
+                null,
+                code,
+                null,
+                "in",
+                order.getTotalAmount(),
+                "MOCK-" + orderCode);
         reconcileSepay(order, recipient, transfer, SEPAY_MOCK);
         if (order.getPaymentStatus() != OrderPaymentStatusEnum.PAID) {
             throw new BusinessException("Không thể đối soát giao dịch mô phỏng cho đơn này");
@@ -106,18 +120,25 @@ public class OrderPaymentService {
 
     private void reconcileSepay(OrderEntity order, Recipient recipient, SepayTransfer transfer, String source) {
         if (!recipient.accountNumber().equals(transfer.accountNumber())
-                || VietQrUtil.binOfGateway(transfer.gateway()).filter(recipient.bankBin()::equals).isEmpty()
+                || VietQrUtil.binOfGateway(transfer.gateway())
+                        .filter(recipient.bankBin()::equals)
+                        .isEmpty()
                 || transfer.transferAmount().compareTo(order.getTotalAmount()) != 0
                 || transfer.transactionDate().isBefore(order.getCreatedAt().truncatedTo(ChronoUnit.SECONDS))
                 || transfer.transactionDate().isAfter(rules.now().plusMinutes(5))) {
-            log.warn("Giao dịch SePay {} không khớp thông tin thanh toán của đơn {}", transfer.id(), order.getOrderCode());
+            log.warn(
+                    "Giao dịch SePay {} không khớp thông tin thanh toán của đơn {}",
+                    transfer.id(),
+                    order.getOrderCode());
             return;
         }
 
-        boolean pending = order.getOrderStatus() == PENDING && order.getPaymentStatus() == OrderPaymentStatusEnum.UNPAID;
+        boolean pending =
+                order.getOrderStatus() == PENDING && order.getPaymentStatus() == OrderPaymentStatusEnum.UNPAID;
         boolean late = order.isClosed() && order.getPaymentStatus() == OrderPaymentStatusEnum.FAILED;
         if (!pending && !late && order.getPaymentStatus() != OrderPaymentStatusEnum.PAID) return;
-        if (!sepayPayments.recordTransfer(order.getId(), transfer.id(), transfer.referenceCode(), transfer.transactionDate())) return;
+        if (!sepayPayments.recordTransfer(
+                order.getId(), transfer.id(), transfer.referenceCode(), transfer.transactionDate())) return;
         if (pending) {
             acceptPayment(order, source);
         } else if (late) {
@@ -136,8 +157,7 @@ public class OrderPaymentService {
     PaymentQr qr(OrderEntity order) {
         if (order.getPaymentMethod() != PaymentMethodEnum.ONLINE
                 || order.getOrderStatus() != PENDING
-                || order.getPaymentStatus() != OrderPaymentStatusEnum.UNPAID)
-            return null;
+                || order.getPaymentStatus() != OrderPaymentStatusEnum.UNPAID) return null;
         if (sepay.mockEnabled()) return order.hasPaymentProvider(SEPAY_MOCK) ? mockPaymentQr(order) : null;
         if (order.hasPaymentProvider(SEPAY_MOCK)) return null;
         var recipient = sepayPayments.findRecipient(order.getId());
@@ -145,15 +165,23 @@ public class OrderPaymentService {
             // Older manual VietQR orders were created before recipients were stored per order.
             recipient = qrRecipient(order.getRestaurant(), order.getTotalAmount());
         }
-        return recipient.map(value -> paymentQr(order, value, order.hasPaymentProvider(SEPAY) && sepay.enabled()))
+        return recipient
+                .map(value -> paymentQr(order, value, order.hasPaymentProvider(SEPAY) && sepay.enabled()))
                 .orElse(null);
     }
 
     private static PaymentQr paymentQr(OrderEntity order, Recipient recipient, boolean automatic) {
         String content = OrderCodeUtil.transferContent(order.getOrderCode());
         BigDecimal amount = order.getTotalAmount();
-        return new PaymentQr(VietQrUtil.payload(recipient.bankBin(), recipient.accountNumber(), amount, content),
-                recipient.bankName(), recipient.accountNumber(), recipient.accountHolder(), amount, content, automatic, false);
+        return new PaymentQr(
+                VietQrUtil.payload(recipient.bankBin(), recipient.accountNumber(), amount, content),
+                recipient.bankName(),
+                recipient.accountNumber(),
+                recipient.accountHolder(),
+                amount,
+                content,
+                automatic,
+                false);
     }
 
     private static PaymentQr mockPaymentQr(OrderEntity order) {

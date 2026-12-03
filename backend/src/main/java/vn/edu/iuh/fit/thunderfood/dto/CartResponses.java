@@ -1,12 +1,11 @@
 package vn.edu.iuh.fit.thunderfood.dto;
 
-import vn.edu.iuh.fit.thunderfood.entity.CartEntity;
-import vn.edu.iuh.fit.thunderfood.entity.CartItemEntity;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import vn.edu.iuh.fit.thunderfood.entity.CartEntity;
+import vn.edu.iuh.fit.thunderfood.entity.CartItemEntity;
 
 /** Dữ liệu giỏ rời server chỉ qua các record này; tổng tiền và tình trạng món luôn tính lại, không lưu trong giỏ. */
 public final class CartResponses {
@@ -28,10 +27,19 @@ public final class CartResponses {
         static CartLine from(CartItemEntity line, String unavailableReason) {
             var item = line.getItem();
             BigDecimal price = item.getPrice();
-            return new CartLine(line.getId(), line.getItemId(), item.getItemName(), item.getImageUrl(), price,
-                    line.getLastSeenUnitPrice(), line.getQuantity(), line.getNote(),
-                    price.multiply(BigDecimal.valueOf(line.getQuantity())), unavailableReason.isEmpty(),
-                    unavailableReason, price.compareTo(line.getLastSeenUnitPrice()) != 0);
+            return new CartLine(
+                    line.getId(),
+                    line.getItemId(),
+                    item.getItemName(),
+                    item.getImageUrl(),
+                    price,
+                    line.getLastSeenUnitPrice(),
+                    line.getQuantity(),
+                    line.getNote(),
+                    price.multiply(BigDecimal.valueOf(line.getQuantity())),
+                    unavailableReason.isEmpty(),
+                    unavailableReason,
+                    price.compareTo(line.getLastSeenUnitPrice()) != 0);
         }
     }
 
@@ -54,8 +62,14 @@ public final class CartResponses {
                 if (line.available()) subtotal = subtotal.add(line.lineTotal());
                 quantity += line.quantity();
             }
-            return new CartResponse(cart.getId(), cart.getRestaurantId(), cart.getRestaurant().getRestaurantName(),
-                    cart.getVersion(), List.copyOf(lines), subtotal, quantity);
+            return new CartResponse(
+                    cart.getId(),
+                    cart.getRestaurantId(),
+                    cart.getRestaurant().getRestaurantName(),
+                    cart.getVersion(),
+                    List.copyOf(lines),
+                    subtotal,
+                    quantity);
         }
     }
 }
